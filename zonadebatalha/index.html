@@ -90,7 +90,7 @@
             pointer-events: auto;
         }
 
-        #hud { z-index: 100; }
+        #hud { z-index: 100; opacity: 0.9; }
         #mobile-controls { z-index: 150; }
         #start-screen {
             z-index: 300;
@@ -108,9 +108,9 @@
             z-index: 600;
             justify-content: center;
             align-items: center;
-            background: rgba(6, 8, 11, 0.74);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            background: rgba(6, 8, 11, 0.37);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             pointer-events: auto;
         }
         #debug-menu {
@@ -123,6 +123,7 @@
             -webkit-backdrop-filter: blur(10px);
             pointer-events: auto;
         }
+        #options-modal { z-index: 1050; }
         #controls-modal { z-index: 1100; }
         #confirm-modal { z-index: 1200; }
         #msg-container { z-index: 1500; }
@@ -243,6 +244,292 @@
         .btn-info:hover:not(:disabled) { background: #3a6982; color: #f4f9fc; border-color: #8ec3de; }
         .btn-purple { background: rgba(58, 66, 80, 0.58); color: #dce3ec; border-color: rgba(162, 174, 194, 0.36); }
         .btn-purple:hover:not(:disabled) { background: #495366; color: #f4f6fa; border-color: #bcc8db; }
+
+        /* Carousel Selector Button (Start Screen & Mission Complete) */
+        .carousel-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            min-height: 44px;
+            background: rgba(196, 169, 117, 0.16);
+            border: 1px solid rgba(196, 169, 117, 0.55);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+            transition: border-color 0.16s ease, background 0.16s ease;
+        }
+        .carousel-btn:hover {
+            border-color: #d6be8f;
+            background: rgba(196, 169, 117, 0.22);
+        }
+        .carousel-arrow {
+            position: relative;
+            z-index: 2;
+            width: 40px;
+            align-self: stretch;
+            flex-shrink: 0;
+            background: transparent;
+            border: none;
+            color: var(--accent);
+            font-family: var(--font-title);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .carousel-arrow:hover {
+            background: rgba(196, 169, 117, 0.28);
+            color: #fff3d6;
+        }
+        .carousel-viewport {
+            flex: 1;
+            overflow: hidden;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+        }
+        .carousel-track {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        .carousel-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: #f0e4cc;
+            font-family: var(--font-title);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            padding: 12px 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.15s ease;
+            will-change: transform;
+        }
+        .carousel-slide:hover {
+            color: #ffffff;
+        }
+        /* Tactical Weapon Wheel */
+        .wheel-wrap {
+            position: relative;
+            width: min(360px, 88vw, 84dvh);
+            height: min(360px, 88vw, 84dvh);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .wheel-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+            filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.45));
+        }
+        .wheel-spin {
+            transform-origin: 180px 180px;
+            animation: wheelSpin 36s linear infinite;
+        }
+        .wheel-wedge {
+            fill: url(#wheel-wedge-grad);
+            stroke: rgba(196, 169, 117, 0.55);
+            stroke-width: 1.2;
+            transition: opacity 0.18s ease;
+        }
+        .wheel-link {
+            stroke: rgba(220, 226, 234, 0.22);
+            stroke-width: 1.2;
+            stroke-dasharray: 3 4;
+            transition: stroke 0.18s ease, stroke-width 0.18s ease;
+        }
+        .wheel-link.is-active {
+            stroke: rgba(196, 169, 117, 0.85);
+            stroke-width: 2;
+            stroke-dasharray: none;
+        }
+        .wheel-item {
+            position: absolute;
+            width: 22.5%;
+            height: 22.5%;
+            min-width: 66px;
+            min-height: 66px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 28%, rgba(34, 41, 51, 0.94), rgba(14, 18, 24, 0.94));
+            border: 1px solid rgba(220, 226, 234, 0.24);
+            color: #e4e9ef;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-family: var(--font-title);
+            line-height: 1.15;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+            animation: wheelNodeIn 0.28s cubic-bezier(0.22, 1.32, 0.36, 1) backwards;
+            animation-delay: var(--delay, 0ms);
+            z-index: 2;
+        }
+        .wheel-item::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            border: 1px solid rgba(196, 169, 117, 0.12);
+            pointer-events: none;
+        }
+        .wheel-icon {
+            width: 22px;
+            height: 22px;
+            stroke: var(--node-col, var(--accent));
+            fill: none;
+            stroke-width: 1.85;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            margin-bottom: 3px;
+            filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.65));
+            transition: transform 0.16s ease, stroke 0.16s ease;
+        }
+        .wheel-lbl {
+            font-size: clamp(7.5px, 2.2vw, 8.8px);
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #dde3ea;
+        }
+        .wheel-amt {
+            position: absolute;
+            bottom: -7px;
+            left: 50%;
+            transform: translateX(-50%);
+            min-width: 28px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(12, 15, 20, 0.96);
+            border: 1px solid rgba(196, 169, 117, 0.52);
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--accent);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+            white-space: nowrap;
+        }
+        .wheel-item:hover, .wheel-item.active-item {
+            transform: translate(-50%, -50%) scale(1.1);
+            border-color: var(--node-col, var(--accent));
+            background: radial-gradient(circle at 35% 28%, rgba(44, 52, 64, 0.96), rgba(18, 22, 30, 0.96));
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), 0 0 18px var(--node-glow, rgba(196, 169, 117, 0.28));
+            z-index: 4;
+        }
+        .wheel-item:hover .wheel-icon, .wheel-item.active-item .wheel-icon {
+            transform: scale(1.12);
+        }
+        .wheel-item.active-item::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--node-col, var(--accent));
+            box-shadow: 0 0 10px var(--node-col, var(--accent));
+            animation: wheelPulse 1.4s ease-in-out infinite alternate;
+        }
+        .wheel-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 26%;
+            height: 26%;
+            min-width: 76px;
+            min-height: 76px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 32%, rgba(28, 33, 41, 0.96), rgba(10, 13, 18, 0.96));
+            border: 1.5px solid rgba(196, 169, 117, 0.45);
+            color: #eef2f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6px;
+            font-family: var(--font-title);
+            cursor: pointer;
+            z-index: 5;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), inset 0 0 14px rgba(196, 169, 117, 0.1);
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+        }
+        .wheel-center strong {
+            font-size: clamp(8.5px, 2.3vw, 10px);
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--accent);
+            transition: color 0.14s ease;
+        }
+        .wheel-center span {
+            font-family: var(--font-main);
+            font-size: 9.5px;
+            color: #b7c2cf;
+            margin-top: 2px;
+            line-height: 1.1;
+        }
+        .wheel-center:hover {
+            background: var(--accent);
+            border-color: #e4cfa3;
+            transform: translate(-50%, -50%) scale(1.06);
+        }
+        .wheel-center:hover strong,
+        .wheel-center:hover span {
+            color: #121519;
+        }
+        .wheel-hint {
+            margin-top: 16px;
+            font-family: var(--font-title);
+            font-size: 9px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: rgba(235, 240, 246, 0.72);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+        }
+        @keyframes wheelSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes wheelPulse { from { opacity: 0.55; transform: translateX(-50%) scale(0.85); } to { opacity: 1; transform: translateX(-50%) scale(1.18); } }
+        @keyframes wheelNodeIn {
+            from {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px))) scale(0.35);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        .stats-drawer.open {
+            max-height: 520px;
+            opacity: 1;
+            margin: 6px 0 10px;
+        }
+        #stats-btns.full-width {
+            max-width: 100%;
+        }
 
         .panel {
             background: var(--glass-strong);
@@ -514,8 +801,8 @@
             position: fixed;
             bottom: max(16px, env(safe-area-inset-bottom));
             left: max(14px, env(safe-area-inset-left));
-            width: 126px;
-            height: 126px;
+            width: 158px;
+            height: 158px;
             border-radius: 50%;
             overflow: hidden;
             border: 2px solid rgba(56, 201, 224, 0.42);
@@ -834,13 +1121,6 @@
             z-index: 160;
         }
         @keyframes pulseBtn { from { transform: scale(0.94); } to { transform: scale(1.06); } }
-        #btn-pause {
-            top: calc(max(8px, env(safe-area-inset-top)) + 52px);
-            right: max(12px, env(safe-area-inset-right));
-            width: 44px;
-            height: 44px;
-            font-size: 15px;
-        }
 
         /* Responsive Mobile Portrait */
         @media (max-width: 640px) {
@@ -854,10 +1134,11 @@
             #buff-bars { top: 108px; left: 10px; width: 126px; }
             #prep-banner { top: 112px; gap: 8px; }
             #prep-label { font-size: 0.65rem; }
-            #radar-wrap { top: 54px; right: 10px; bottom: auto; left: auto; width: 84px; height: 84px; }
-            #btn-pause { top: 146px; right: 12px; width: 40px; height: 40px; font-size: 13px; }
+            #radar-wrap { top: 54px; right: 10px; bottom: auto; left: auto; width: 104px; height: 104px; }
             #msg-container { top: 58%; }
             .game-msg { font-size: 0.76rem; }
+            .wheel-icon { width: 18px; height: 18px; }
+            .wheel-hint { margin-top: 12px; font-size: 8px; }
         }
 
         /* Responsive Mobile Landscape */
@@ -866,12 +1147,12 @@
             #msg-container { top: 55%; }
             #buff-bars { top: 100px; left: 10px; width: 122px; }
             #prep-banner { top: 48px; }
-            #radar-wrap { top: 46px; right: 64px; bottom: auto; width: 76px; height: 76px; }
-            #btn-pause { top: 48px; right: 10px; }
+            #radar-wrap { top: 46px; right: 14px; bottom: auto; width: 92px; height: 92px; }
             #joy-area { width: 104px; height: 104px; bottom: 14px; left: 14px; }
             #joy-knob { width: 44px; height: 44px; }
             #btn-fire, #btn-qte { width: 74px; height: 74px; bottom: 16px; right: 16px; font-size: 11px; }
             #btn-swap { width: 58px; height: 58px; bottom: 22px; right: 102px; }
+            .wheel-hint { margin-top: 8px; font-size: 8px; }
         }
     </style>
 </head>
@@ -883,13 +1164,26 @@
     <div id="start-screen" class="screen active">
         <div id="menu-main" class="menu-content">
             <h1 class="title-main">Zona de Batalha</h1>
-            <div class="subtitle-main">Operação Blindada 3D</div>
+            <div class="subtitle-main">Proteja seu Território!</div>
             <div class="btn-stack">
-                <button class="btn" onclick="GAME.startFresh()">Novo Jogo</button>
-                <button class="btn btn-dark" onclick="UI.toggleMenus('menu-main', 'menu-online')">Modo Online</button>
-                <button class="btn btn-dark" onclick="GAME.startTestArena()">Treinamento</button>
-                <button class="btn btn-dark" onclick="UI.msg('Opções avançadas em breve!', 2000)">Opções</button>
+                <div class="carousel-btn" id="start-carousel">
+                    <button type="button" class="carousel-arrow" aria-label="Anterior" onclick="UI.moveCarousel('start', -1)">&lt;</button>
+                    <div class="carousel-viewport">
+                        <div class="carousel-track" id="start-carousel-track">
+                            <button type="button" class="carousel-slide" onclick="GAME.startFresh()">Novo Jogo</button>
+                        </div>
+                    </div>
+                    <button type="button" class="carousel-arrow" aria-label="Próximo" onclick="UI.moveCarousel('start', 1)">&gt;</button>
+                </div>
+                <button class="btn btn-dark" onclick="UI.toggleMenus('menu-main', 'menu-options')">Opções</button>
+            </div>
+        </div>
+        <div id="menu-options" class="menu-content" style="display: none;">
+            <h1 class="title-main" style="font-size: 1.65rem;">Opções</h1>
+            <div class="subtitle-main">Configurações do Jogo</div>
+            <div class="btn-stack">
                 <button class="btn btn-dark" onclick="UI.openControls()">Controles</button>
+                <button class="btn" onclick="UI.toggleMenus('menu-options', 'menu-main')">Voltar</button>
             </div>
         </div>
         <div id="menu-online" class="menu-content" style="display: none;">
@@ -923,7 +1217,7 @@
             <div class="hud-item"><span class="hud-lbl">Mortes</span><div class="hud-val" id="val-deaths">0/3</div></div>
             <div id="hud-actions">
                 <button class="hud-icon-btn" id="btn-mute" title="Áudio" onclick="AUDIO.toggleMute()">🔊</button>
-                <button class="hud-icon-btn" title="Pausar (Q)" onclick="UI.showStats('paused', 'Pausado', '')">❚❚</button>
+                <button class="hud-icon-btn" id="btn-hud-pause" title="Pausar (Q) | Segure para Debug">❚❚</button>
             </div>
         </div>
 
@@ -964,12 +1258,24 @@
         <button id="btn-swap" class="m-btn">TROCAR</button>
         <button id="btn-fire" class="m-btn">ATIRAR</button>
         <button id="btn-qte" class="m-btn">REAÇÃO</button>
-        <button id="btn-pause" class="m-btn">❚❚</button>
     </div>
 
     <!-- Weapon Wheel -->
-    <div id="weapon-wheel" class="screen">
+    <div id="weapon-wheel" class="screen" onclick="if (event.target === this) GAME.closeWeaponWheel()">
         <div class="wheel-wrap" id="wheel-container"></div>
+        <div class="wheel-hint">Esc ou clique fora para voltar</div>
+    </div>
+
+    <!-- Options Modal (Pause Menu) -->
+    <div id="options-modal" class="overlay">
+        <div class="panel" style="max-width: 400px;">
+            <h2 class="t-primary" style="margin-bottom: 6px;">Opções</h2>
+            <p class="subtitle-main" style="margin-bottom: 22px;">Configurações do Jogo</p>
+            <div class="btn-stack">
+                <button class="btn btn-dark" onclick="UI.openControls()">Controles</button>
+                <button class="btn" onclick="UI.closeOptions()">Voltar</button>
+            </div>
+        </div>
     </div>
 
     <!-- Controls Modal -->
@@ -996,7 +1302,7 @@
     <!-- Shop Modal -->
     <div id="shop-screen" class="overlay">
         <div class="panel">
-            <h1 class="t-primary">Loja de Suprimentos</h1>
+            <h1 class="t-primary">Loja de Itens</h1>
             <div id="shop-gold" style="font-family: var(--font-title); font-size: 1.1rem; color: var(--accent); margin-top: 8px; letter-spacing: 1px;">Ouro: 0</div>
             <div class="shop-grid" id="shop-grid"></div>
             <div class="btn-row">
@@ -1011,6 +1317,7 @@
         <div class="panel" style="max-width: 580px;">
             <h1 id="stats-title" class="t-primary">Missão</h1>
             <p id="stats-msg" style="font-size: 1.05rem; color: #c8d0d8; margin: 10px 0 14px;"></p>
+            <div id="stats-btns-top" class="btn-stack" style="max-width: 100%; margin-bottom: 8px; display: none;"></div>
             <div id="stats-table-wrap">
                 <table class="stats-table" id="stats-table"></table>
             </div>
@@ -1727,10 +2034,28 @@
            ========================================================= */
         const UI = {
             els: {}, radarCtx: null, controlsReturnScreen: null,
+            carousels: { start: 0, paused: 0, phase: 0 },
+            carouselDefs: {
+                start: [
+                    { label: 'Novo Jogo', action: () => GAME.startFresh() },
+                    { label: 'Modo Online', action: () => UI.toggleMenus('menu-main', 'menu-online') },
+                    { label: 'Treinamento', action: () => GAME.startTestArena() }
+                ],
+                paused: [
+                    { label: 'Continuar', action: () => GAME.resume() },
+                    { label: 'Reiniciar', action: () => UI.confirm('Reiniciar toda a partida e voltar para a onda 1?', () => GAME.startFresh()) },
+                    { label: 'Sair', action: () => UI.confirm('Sair para o menu inicial?', () => GAME.quit()) }
+                ],
+                phase: [
+                    { label: 'Próxima Onda', action: () => GAME.startNextPhase() },
+                    { label: 'Reiniciar', action: () => UI.confirm('Reiniciar esta onda?', () => GAME.restart()) },
+                    { label: 'Sair', action: () => UI.confirm('Sair para o menu?', () => GAME.quit()) }
+                ]
+            },
             init() {
                 const map = {
                     start: 'start-screen', hud: 'hud', weapon: 'weapon-wheel', debug: 'debug-menu',
-                    shop: 'shop-screen', stats: 'stats-overlay', controls: 'controls-modal', confirm: 'confirm-modal',
+                    shop: 'shop-screen', stats: 'stats-overlay', options: 'options-modal', controls: 'controls-modal', confirm: 'confirm-modal',
                     statueCard: 'statue-card', warnLeft: 'warning-left', warnRight: 'warning-right',
                     lockOn: 'lock-on', buffBars: 'buff-bars',
                     specialWrap: 'special-wrap', specialFill: 'special-fill', specialLbl: 'special-lbl', specialVal: 'special-val',
@@ -1748,6 +2073,53 @@
                 document.getElementById(hideId).style.display = 'none';
                 document.getElementById(showId).style.display = 'flex';
             },
+            moveCarousel(name, dir) {
+                const track = document.getElementById(`${name}-carousel-track`);
+                const defs = this.carouselDefs[name];
+                if (!track || !defs || !defs.length) return;
+                const maxOff = defs.length - 1;
+                let nextOff = (this.carousels[name] || 0) + dir;
+                if (nextOff > maxOff || nextOff < -maxOff) nextOff = 0;
+                this.carousels[name] = nextOff;
+
+                // Clean up prior exiting slide immediately on rapid clicks
+                track.querySelectorAll('.carousel-exiting').forEach(el => el.remove());
+                const oldSlide = track.querySelector('.carousel-slide');
+                const def = defs[Math.abs(nextOff)];
+                const newSlide = document.createElement('button');
+                newSlide.type = 'button';
+                newSlide.className = 'carousel-slide';
+                newSlide.textContent = def.label;
+                newSlide.onclick = def.action;
+
+                // dir > 0 (>): drags left (+100% -> 0%, old 0% -> -100%)
+                // dir < 0 (<): drags right (-100% -> 0%, old 0% -> +100%)
+                const enterFrom = dir > 0 ? '100%' : '-100%';
+                const exitTo = dir > 0 ? '-100%' : '100%';
+                newSlide.style.transition = 'none';
+                newSlide.style.transform = `translateX(${enterFrom})`;
+                track.appendChild(newSlide);
+
+                void newSlide.offsetWidth;
+
+                newSlide.style.transition = 'transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1)';
+                newSlide.style.transform = 'translateX(0%)';
+                if (oldSlide) {
+                    oldSlide.classList.add('carousel-exiting');
+                    oldSlide.style.transition = 'transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1)';
+                    oldSlide.style.transform = `translateX(${exitTo})`;
+                    setTimeout(() => { if (oldSlide.parentNode === track) oldSlide.remove(); }, 300);
+                }
+            },
+            toggleStatsDrawer() {
+                const wrap = document.getElementById('stats-table-wrap');
+                if (!wrap) return;
+                wrap.classList.toggle('open');
+                const btn = document.getElementById('btn-progress-drawer');
+                if (btn) btn.textContent = wrap.classList.contains('open') ? 'Ocultar Progresso' : 'Progresso';
+            },
+            openOptions() { if (this.els.options) this.els.options.classList.add('active'); },
+            closeOptions() { if (this.els.options) this.els.options.classList.remove('active'); },
             openControls() { this.els.controls.classList.add('active'); },
             closeControls() { this.els.controls.classList.remove('active'); },
             showScreen(id) {
@@ -2033,34 +2405,62 @@
                     `<thead><tr><th>Estatística</th><th>${colHead}</th><th>Geral</th></tr></thead><tbody>` +
                     rows.map(r => `<tr><td>${r[0]}</td><td class="val">${r[1]}</td><td class="val">${r[2]}</td></tr>`).join('') + '</tbody>';
 
-                this.renderStatsButtons(type, type === 'paused');
+                this.renderStatsButtons(type);
                 this.showScreen('stats');
                 ENGINE.hideLaser(SCENE_OBJS.laser); ENGINE.hideLaser(SCENE_OBJS.eLaser);
             },
-            renderStatsButtons(type, hideTable = false) {
-                document.getElementById('stats-table-wrap').style.display = hideTable ? 'none' : 'block';
+            renderStatsButtons(type) {
+                const wrap = document.getElementById('stats-table-wrap');
+                const topBtns = document.getElementById('stats-btns-top');
+                const bottomBtns = document.getElementById('stats-btns');
+
+                wrap.classList.remove('stats-drawer', 'open');
+                wrap.style.display = 'block';
+                topBtns.style.display = 'none';
+                topBtns.innerHTML = '';
+                bottomBtns.classList.add('full-width');
+
                 let btns = '';
                 if (type === 'paused') {
-                    btns = hideTable
-                        ? `<button class="btn btn-info" onclick="GAME.resume()">Continuar</button>
-                           <button class="btn btn-dark" onclick="UI.renderStatsButtons('paused', false)">Progresso</button>
-                           <button class="btn btn-dark" onclick="UI.openControls()">Controles</button>
-                           <button class="btn" onclick="UI.confirm('Reiniciar a partida?', () => GAME.restart())">Reiniciar</button>
-                           <button class="btn btn-danger" onclick="UI.confirm('Sair para o menu inicial?', () => GAME.quit())">Sair</button>`
-                        : `<button class="btn" onclick="UI.renderStatsButtons('paused', true)">Voltar</button>`;
+                    this.carousels.paused = 0;
+                    topBtns.style.display = 'flex';
+                    topBtns.innerHTML = `
+                        <div class="carousel-btn" id="paused-carousel">
+                            <button type="button" class="carousel-arrow" aria-label="Anterior" onclick="UI.moveCarousel('paused', -1)">&lt;</button>
+                            <div class="carousel-viewport">
+                                <div class="carousel-track" id="paused-carousel-track">
+                                    <button type="button" class="carousel-slide" onclick="GAME.resume()">Continuar</button>
+                                </div>
+                            </div>
+                            <button type="button" class="carousel-arrow" aria-label="Próximo" onclick="UI.moveCarousel('paused', 1)">&gt;</button>
+                        </div>
+                        <button type="button" id="btn-progress-drawer" class="btn btn-dark" onclick="UI.toggleStatsDrawer()">Progresso</button>`;
+                    wrap.classList.add('stats-drawer');
+                    btns = `<button class="btn btn-dark" onclick="UI.openOptions()">Opções</button>`;
                 } else if (type === 'phaseComplete') {
-                    btns = `<button class="btn btn-success" onclick="GAME.startNextPhase()">Próxima Onda</button>
-                            <button class="btn" onclick="GAME.openShop(false)">Loja de Suprimentos</button>
-                            <button class="btn btn-dark" onclick="UI.confirm('Reiniciar esta onda?', () => GAME.restart())">Reiniciar</button>
-                            <button class="btn btn-danger" onclick="UI.confirm('Sair para o menu?', () => GAME.quit())">Sair</button>`;
+                    this.carousels.phase = 0;
+                    topBtns.style.display = 'flex';
+                    topBtns.innerHTML = `
+                        <div class="carousel-btn" id="phase-carousel">
+                            <button type="button" class="carousel-arrow" aria-label="Anterior" onclick="UI.moveCarousel('phase', -1)">&lt;</button>
+                            <div class="carousel-viewport">
+                                <div class="carousel-track" id="phase-carousel-track">
+                                    <button type="button" class="carousel-slide" onclick="GAME.startNextPhase()">Próxima Onda</button>
+                                </div>
+                            </div>
+                            <button type="button" class="carousel-arrow" aria-label="Próximo" onclick="UI.moveCarousel('phase', 1)">&gt;</button>
+                        </div>
+                        <button type="button" id="btn-progress-drawer" class="btn btn-dark" onclick="UI.toggleStatsDrawer()">Progresso</button>`;
+                    wrap.classList.add('stats-drawer');
+                    btns = `<button class="btn btn-dark" onclick="GAME.openShop(false)">Loja de Itens</button>`;
                 } else if (type === 'victory') {
-                    btns = `<button class="btn btn-success" onclick="GAME.startFresh()">Jogar Novamente</button>
-                            <button class="btn btn-danger" onclick="GAME.quit()">Menu Inicial</button>`;
+                    btns = `<button class="btn" onclick="GAME.startFresh()">Jogar Novamente</button>
+                            <button class="btn btn-dark" onclick="GAME.quit()">Menu Inicial</button>`;
                 } else {
                     btns = `<button class="btn" onclick="GAME.restart()">Tentar Novamente</button>
-                            <button class="btn btn-danger" onclick="UI.confirm('Sair para o menu?', () => GAME.quit())">Menu Inicial</button>`;
+                            <button class="btn btn-dark" onclick="UI.confirm('Sair para o menu?', () => GAME.quit())">Menu Inicial</button>`;
                 }
-                document.getElementById('stats-btns').innerHTML = btns;
+                bottomBtns.innerHTML = btns;
             },
             toggleDebug() {
                 if (STATE.status === 'playing' || STATE.status === 'paused') {
@@ -2106,6 +2506,7 @@
                     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(raw)) e.preventDefault();
                     if (raw === 'escape') {
                         if (UI.els.controls.classList.contains('active')) UI.closeControls();
+                        else if (UI.els.options && UI.els.options.classList.contains('active')) UI.closeOptions();
                         else if (STATE.status === 'shop') GAME.closeShop();
                         else if (STATE.status === 'wheel') GAME.closeWeaponWheel();
                         else if (STATE.status === 'debug') UI.toggleDebug();
@@ -2149,12 +2550,15 @@
                 window.addEventListener('resize', () => ENGINE.resize());
 
                 document.addEventListener('mousedown', e => {
-                    if (e.target.closest('button, .btn, .m-btn, .panel, #hud-top, #weapon-wheel, #debug-menu, #shop-screen, #controls-modal, #confirm-modal')) return;
+                    if (e.target.closest('button, .btn, .m-btn, .panel, #hud-top, #weapon-wheel, #debug-menu, #shop-screen, #options-modal, #controls-modal, #confirm-modal')) return;
                     if (STATE.status === 'wheel' && e.button === 2) { GAME.closeWeaponWheel(); return; }
                     if (STATE.status !== 'playing') return;
                     if (e.button === 0) {
                         if (!document.pointerLockElement && document.body.requestPointerLock) {
-                            try { document.body.requestPointerLock(); } catch (err) {}
+                            try {
+                                const pl = document.body.requestPointerLock();
+                                if (pl && typeof pl.catch === 'function') pl.catch(() => {});
+                            } catch (err) {}
                         }
                         if (STATE.qte.active) GAME.execQTE();
                         else GAME.startFireHold();
@@ -2185,7 +2589,40 @@
                 document.addEventListener('pointerlockchange', () => { this.lastMouseX = null; });
 
                 STATE.isTouch = ('ontouchstart' in window && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+                this.setupPauseHold();
                 this.setupTouch();
+            },
+            setupPauseHold() {
+                const btn = document.getElementById('btn-hud-pause');
+                if (!btn) return;
+                let timer = null, triggered = false, active = false;
+                const startHold = (e) => {
+                    if (e.type === 'mousedown' && e.button !== 0) return;
+                    if (e.cancelable) e.preventDefault();
+                    active = true; triggered = false;
+                    clearTimeout(timer);
+                    timer = setTimeout(() => {
+                        triggered = true; active = false;
+                        if (STATE.status === 'playing' || STATE.status === 'paused') UI.toggleDebug();
+                    }, 1000);
+                };
+                const endHold = (e) => {
+                    if (!active) return;
+                    if (e.cancelable) e.preventDefault();
+                    active = false;
+                    clearTimeout(timer);
+                    if (!triggered) {
+                        if (STATE.status === 'playing') UI.showStats('paused', 'Pausado', '');
+                        else if (STATE.status === 'paused') GAME.resume();
+                    }
+                };
+                const cancelHold = () => { active = false; clearTimeout(timer); };
+                btn.addEventListener('mousedown', startHold);
+                btn.addEventListener('mouseup', endHold);
+                btn.addEventListener('mouseleave', cancelHold);
+                btn.addEventListener('touchstart', startHold, { passive: false });
+                btn.addEventListener('touchend', endHold, { passive: false });
+                btn.addEventListener('touchcancel', cancelHold);
             },
             reset() {
                 this.keys.w = this.keys.a = this.keys.s = this.keys.d = false;
@@ -2242,18 +2679,6 @@
                 document.getElementById('btn-qte').addEventListener('touchstart', e => {
                     e.preventDefault();
                     if (STATE.status === 'playing' && STATE.qte.active) GAME.execQTE();
-                }, { passive: false });
-
-                const pBtn = document.getElementById('btn-pause');
-                pBtn.addEventListener('touchstart', e => {
-                    e.preventDefault();
-                    if (STATE.status === 'playing') {
-                        this.pauseTouchTimer = setTimeout(() => { this.pauseTouchTimer = null; UI.toggleDebug(); }, 2000);
-                    }
-                }, { passive: false });
-                pBtn.addEventListener('touchend', e => {
-                    e.preventDefault();
-                    if (this.pauseTouchTimer) { clearTimeout(this.pauseTouchTimer); this.pauseTouchTimer = null; if (STATE.status === 'playing') UI.showStats('paused', 'Pausado', ''); }
                 }, { passive: false });
 
                 let camTouchId = null, lastTX = 0;
@@ -3626,6 +4051,7 @@
                 if (STATE.bomber) {
                     if (STATE.bomber.mesh) SCENE.remove(STATE.bomber.mesh);
                     if (STATE.bomber.flashLight) SCENE.remove(STATE.bomber.flashLight);
+                    if (STATE.bomber.shieldMesh) SCENE.remove(STATE.bomber.shieldMesh);
                     STATE.bomber.bombs.forEach(b => SCENE.remove(b.mesh));
                     STATE.bomber = null;
                 }
@@ -3665,7 +4091,10 @@
                 UI.showScreen('hud');
                 UI.updateHUD();
                 if (!STATE.isTouch && document.body.requestPointerLock) {
-                    try { document.body.requestPointerLock(); } catch (e) {}
+                    try {
+                        const pl = document.body.requestPointerLock();
+                        if (pl && typeof pl.catch === 'function') pl.catch(() => {});
+                    } catch (e) {}
                 }
             },
             quit() {
@@ -3833,16 +4262,106 @@
 
                 const wc = document.getElementById('wheel-container');
                 wc.innerHTML = '';
+
+                const meta = {
+                    cannon:     { col: '#c4a975', glow: 'rgba(196,169,117,0.34)', hint: 'Tiro / Carregar', icon: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/>' },
+                    laser:      { col: '#e06370', glow: 'rgba(224,99,112,0.38)',  hint: 'Feixe 10s',       icon: '<path d="M3 12h12"/><path d="M17 7l1.5 3.5L22 12l-3.5 1.5L17 17l-1.5-3.5L12 12l3.5-1.5Z"/>' },
+                    shield:     { col: '#b8c4d0', glow: 'rgba(184,196,208,0.36)', hint: 'Reflete 20s',     icon: '<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>' },
+                    repair:     { col: '#5dc98d', glow: 'rgba(93,201,141,0.36)',  hint: '+50% Vida',       icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>' },
+                    baseRepair: { col: '#69a8e6', glow: 'rgba(105,168,230,0.36)', hint: '+50% Base',       icon: '<path d="M4 11l8-6 8 6v8H4v-8z"/><path d="M12 10.5v5.5M9.5 13h5"/>' }
+                };
+
+                const ns = 'http://www.w3.org/2000/svg';
+                const mkSvg = (tag, attrs = {}) => {
+                    const el = document.createElementNS(ns, tag);
+                    for (const k in attrs) el.setAttribute(k, attrs[k]);
+                    return el;
+                };
+                const arcWedge = (cx, cy, rIn, rOut, a0, a1) => {
+                    const pt = (r, a) => `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+                    return `M ${pt(rOut, a0)} A ${rOut} ${rOut} 0 0 1 ${pt(rOut, a1)} L ${pt(rIn, a1)} A ${rIn} ${rIn} 0 0 0 ${pt(rIn, a0)} Z`;
+                };
+
+                // Tactical SVG Reticle, Compass Ticks, Wedge Highlight & Connector Beams
+                const svg = mkSvg('svg', { class: 'wheel-svg', viewBox: '0 0 360 360' });
+                const defs = mkSvg('defs');
+                const grad = mkSvg('radialGradient', { id: 'wheel-wedge-grad', cx: '50%', cy: '50%', r: '50%' });
+                grad.appendChild(mkSvg('stop', { offset: '30%', 'stop-color': '#c4a975', 'stop-opacity': '0.06' }));
+                grad.appendChild(mkSvg('stop', { offset: '100%', 'stop-color': '#c4a975', 'stop-opacity': '0.28' }));
+                defs.appendChild(grad);
+                svg.appendChild(defs);
+
+                // Subtle outer compass backdrop rings
+                svg.appendChild(mkSvg('circle', { cx: 180, cy: 180, r: 168, fill: 'rgba(10,13,18,0.22)', stroke: 'rgba(196,169,117,0.24)', 'stroke-width': 1 }));
+                svg.appendChild(mkSvg('circle', { cx: 180, cy: 180, r: 78, fill: 'none', stroke: 'rgba(220,226,234,0.16)', 'stroke-width': 1 }));
+
+                const spinGrp = mkSvg('g', { class: 'wheel-spin' });
+                spinGrp.appendChild(mkSvg('circle', { cx: 180, cy: 180, r: 158, fill: 'none', stroke: 'rgba(196,169,117,0.28)', 'stroke-width': 1.2, 'stroke-dasharray': '10 8' }));
+                for (let t = 0; t < 24; t++) {
+                    const ta = (t / 24) * U.PI2;
+                    const r0 = t % 6 === 0 ? 161 : 164;
+                    spinGrp.appendChild(mkSvg('line', {
+                        x1: (180 + Math.cos(ta) * r0).toFixed(1), y1: (180 + Math.sin(ta) * r0).toFixed(1),
+                        x2: (180 + Math.cos(ta) * 169).toFixed(1), y2: (180 + Math.sin(ta) * 169).toFixed(1),
+                        stroke: t % 6 === 0 ? 'rgba(196,169,117,0.58)' : 'rgba(220,226,234,0.24)', 'stroke-width': t % 6 === 0 ? 1.6 : 1
+                    }));
+                }
+                svg.appendChild(spinGrp);
+
+                const wedge = mkSvg('path', { class: 'wheel-wedge', opacity: 0 });
+                svg.appendChild(wedge);
+                const links = [];
+                const span = Math.min(Math.PI * 0.44, (U.PI2 / items.length) * 0.86);
+
+                const setHighlight = (idx) => {
+                    links.forEach((ln, li) => ln.classList.toggle('is-active', li === idx));
+                    if (idx < 0) { wedge.setAttribute('opacity', '0'); return; }
+                    const ang = items.length === 2 ? (items[idx].id === 'cannon' ? U.PI : 0) : (U.PI2 / items.length) * idx - U.PI_HALF;
+                    wedge.setAttribute('d', arcWedge(180, 180, 56, 166, ang - span / 2, ang + span / 2));
+                    wedge.setAttribute('opacity', '1');
+                };
+
+                const activeIdx = items.findIndex(it => PLAYER.itemIdx === it.idx);
                 items.forEach((it, i) => {
+                    const ang = items.length === 2 ? (it.id === 'cannon' ? U.PI : 0) : (U.PI2 / items.length) * i - U.PI_HALF;
+                    const ln = mkSvg('line', {
+                        class: 'wheel-link',
+                        x1: (180 + Math.cos(ang) * 52).toFixed(1), y1: (180 + Math.sin(ang) * 52).toFixed(1),
+                        x2: (180 + Math.cos(ang) * 127).toFixed(1), y2: (180 + Math.sin(ang) * 127).toFixed(1)
+                    });
+                    links.push(ln);
+                    svg.appendChild(ln);
+                });
+                wc.appendChild(svg);
+
+                // Dynamic Center Hub
+                const center = document.createElement('div');
+                center.className = 'wheel-center';
+                const setCenter = (title, sub = '') => {
+                    center.innerHTML = `<strong>${title}</strong>${sub ? `<span>${sub}</span>` : ''}`;
+                };
+                setCenter('VOLTAR', 'Fechar');
+                center.onclick = () => this.closeWeaponWheel();
+
+                // Item Nodes with Icons, Quantity Pills & Staggered Pop-Out Animation
+                items.forEach((it, i) => {
+                    const info = meta[it.id] || meta.cannon;
                     const ang = items.length === 2 ? (it.id === 'cannon' ? U.PI : 0) : (U.PI2 / items.length) * i - U.PI_HALF;
                     const div = document.createElement('div');
                     div.className = `wheel-item ${PLAYER.itemIdx === it.idx ? 'active-item' : ''}`;
-                    div.style.left = `${50 + Math.cos(ang) * 34}%`;
-                    div.style.top = `${50 + Math.sin(ang) * 34}%`;
+                    div.style.left = `${50 + Math.cos(ang) * 35.5}%`;
+                    div.style.top = `${50 + Math.sin(ang) * 35.5}%`;
+                    div.style.setProperty('--node-col', info.col);
+                    div.style.setProperty('--node-glow', info.glow);
+                    div.style.setProperty('--delay', `${i * 35}ms`);
+                    div.style.setProperty('--sx', `${(-Math.cos(ang) * 48).toFixed(1)}px`);
+                    div.style.setProperty('--sy', `${(-Math.sin(ang) * 48).toFixed(1)}px`);
                     const amt = it.id === 'cannon'
                         ? (STATE.debug.infAmmo ? '∞' : PLAYER.ammo)
-                        : ((STATE.debug.infItems || STATE.debug.infMap[it.id]) ? '∞' : PLAYER.inv[it.id]);
-                    div.innerHTML = `${it.n}<span>${amt}</span>`;
+                        : ((STATE.debug.infItems || STATE.debug.infMap[it.id]) ? '∞' : `${PLAYER.inv[it.id]}x`);
+                    div.innerHTML = `<svg class="wheel-icon" viewBox="0 0 24 24">${info.icon}</svg><div class="wheel-lbl">${it.n}</div><span class="wheel-amt">${amt}</span>`;
+                    div.addEventListener('mouseenter', () => { setHighlight(i); setCenter(it.n, info.hint); });
+                    div.addEventListener('mouseleave', () => { setHighlight(activeIdx); setCenter('VOLTAR', 'Fechar'); });
                     div.onclick = (e) => {
                         e.stopPropagation();
                         PLAYER.itemIdx = it.idx;
@@ -3854,10 +4373,8 @@
                     };
                     wc.appendChild(div);
                 });
-                const center = document.createElement('div');
-                center.className = 'wheel-center';
-                center.textContent = 'VOLTAR';
-                center.onclick = () => this.closeWeaponWheel();
+
+                setHighlight(activeIdx);
                 wc.appendChild(center);
             },
             closeWeaponWheel() { this.resume(); },
@@ -4201,7 +4718,11 @@
                         if (STATE.pData.defeated >= STATE.pData.total) {
                             const bonus = Math.floor(STATE.time / 10) * 10;
                             if (bonus > 0) PLAYER.addScore(bonus);
-                            STATE.lists.temp.push({ timer: 1.4, cb: () => UI.showStats('phaseComplete', 'Missão Cumprida!', `Você venceu a ${STATE.phase}ª onda!`) });
+                            if (STATE.phase === CONFIG.game.totalPhases) {
+                                STATE.lists.temp.push({ timer: 1.4, cb: () => this.triggerBomberStrike(true) });
+                            } else {
+                                STATE.lists.temp.push({ timer: 1.4, cb: () => UI.showStats('phaseComplete', 'Missão Cumprida!', `Você venceu a ${STATE.phase}ª onda!`) });
+                            }
                         }
                     } else if (e.userData.origStatue) {
                         const st = e.userData.origStatue;
@@ -4221,28 +4742,31 @@
             // Debug Actions
             dbgForceWin() {
                 if (STATE.phase === 'test') { UI.msg('Não aplicável na Arena de Testes.', 1800); return; }
-                UI.toggleDebug();
-                this.dbgKillAll();
                 STATE.pData.defeated = STATE.pData.total;
-                STATE.pData.spawned = STATE.pData.total;
-                STATE.pData.prepActive = false;
-                if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
-                UI.updateHUD();
-                UI.showStats('phaseComplete', 'Missão Cumprida!', 'Vitória forçada pelo Debug.');
+                UI.toggleDebug();
+                if (STATE.phase === CONFIG.game.totalPhases) {
+                    this.triggerBomberStrike(true);
+                } else {
+                    UI.showStats('phaseComplete', 'Missão Cumprida!', `Você venceu a ${STATE.phase}ª onda!`);
+                }
             },
             dbgForceBomber() {
                 if (STATE.phase === 'test') { UI.msg('Não aplicável na Arena de Testes.', 1800); return; }
-                STATE.debug.infTime = false;
-                const infChk = document.getElementById('dbg-time'); if (infChk) infChk.checked = false;
-                STATE.pData.prepActive = false;
-                if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
                 STATE.time = 10;
                 STATE.timeAcc = 0;
-                UI.updateHUD();
+                STATE.debug.infTime = false;
+                const tc = document.getElementById('dbg-time');
+                if (tc) tc.checked = false;
+                if (STATE.pData.prepActive) {
+                    STATE.pData.prepActive = false;
+                    STATE.pData.prepTimer = 0;
+                    if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
+                }
                 UI.toggleDebug();
-                UI.msg('Bombardeio iminente em 10 segundos!', 3200, '#ff8080');
+                UI.updateHUD();
+                UI.msg('Bombardeio aéreo em 10 segundos!', 2500, '#ff8080');
             },
-            triggerBomberStrike() {
+            triggerBomberStrike(isVictory = false) {
                 if (STATE.bomber) return;
                 STATE.status = 'bomber';
                 INPUT.reset();
@@ -4289,21 +4813,42 @@
                 flashLight.position.set(0, 8, 0);
                 SCENE.add(flashLight);
 
-                // Queue pinpoint strikes along the flight path so EVERYTHING gets obliterated
+                // Victory Dome Shield (same metallic gray-silver holographic style as the reflector shield)
+                let shieldMesh = null;
+                if (isVictory) {
+                    const sg = new THREE.Group();
+                    sg.add(new THREE.Mesh(
+                        new THREE.SphereGeometry(28, 28, 20, 0, U.PI2, 0, U.PI_HALF),
+                        new THREE.MeshBasicMaterial({ color: 0xc2c8d0, wireframe: true, transparent: true, opacity: 0.42, depthWrite: false })
+                    ));
+                    sg.add(new THREE.Mesh(
+                        new THREE.SphereGeometry(27.5, 28, 20, 0, U.PI2, 0, U.PI_HALF),
+                        new THREE.MeshBasicMaterial({ color: 0x7d858f, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide })
+                    ));
+                    sg.position.set(0, 0.2, 0);
+                    sg.scale.setScalar(0.05);
+                    SCENE.add(sg);
+                    shieldMesh = sg;
+                }
+
+                // Queue pinpoint strikes in a large circle around the base
                 const targets = [];
-                if (PLAYER.baseHp > 0) targets.push({ x: 0, z: 0, kind: 'base', done: false });
-                if (PLAYER.radarAlive) targets.push({ x: SCENE_OBJS.radarPos.x, z: SCENE_OBJS.radarPos.z, kind: 'radar', done: false });
-                if (SCENE_OBJS.tank && SCENE_OBJS.tank.visible) targets.push({ x: SCENE_OBJS.tank.position.x, z: SCENE_OBJS.tank.position.z, kind: 'player', done: false });
-                STATE.lists.enemies.forEach(e => {
-                    if (!e.userData.isDead) targets.push({ x: e.position.x, z: e.position.z, kind: 'enemy', ref: e, done: false });
-                });
+                if (!isVictory) {
+                    if (PLAYER.baseHp > 0) targets.push({ x: 0, z: 0, kind: 'base', done: false });
+                    if (PLAYER.radarAlive) targets.push({ x: SCENE_OBJS.radarPos.x, z: SCENE_OBJS.radarPos.z, kind: 'radar', done: false });
+                    if (SCENE_OBJS.tank && SCENE_OBJS.tank.visible) targets.push({ x: SCENE_OBJS.tank.position.x, z: SCENE_OBJS.tank.position.z, kind: 'player', done: false });
+                    STATE.lists.enemies.forEach(e => {
+                        if (!e.userData.isDead) targets.push({ x: e.position.x, z: e.position.z, kind: 'enemy', ref: e, done: false });
+                    });
+                }
 
                 STATE.bomber = {
-                    mesh, flashLight, speed: 58, x: -220, y: 44, z: 0,
+                    mesh, flashLight, shieldMesh, shieldScale: 0.05, isVictory,
+                    speed: 58, x: -220, y: 44, z: 0,
                     bombs: [], targets, dropTimer: 0, whistleTimer: 0.4, trailTimer: 0,
-                    sfxCd: 0, flashCd: 0, endDelay: 1.2
+                    sfxCd: 0, flashCd: 0, endDelay: 1.4
                 };
-                UI.msg('ALERTA: Bombardeiro destruindo a área!', 4200, '#ff6b6b');
+                UI.msg(isVictory ? 'ESCUDO ATIVADO: Protegendo a base!' : 'ALERTA: Bombardeiro destruindo a área!', 4200, isVictory ? '#c4cbd4' : '#ff6b6b');
                 AUDIO.synthBomberPass();
             },
             spawnAirBomb(bx, by, bz, tx, tz, kind = 'carpet', ref = null) {
@@ -4326,44 +4871,54 @@
                 if (!bm) return;
                 const mob = STATE.isTouch;
 
+                // Advance bomber aircraft smoothly across the sky (ignores terrain/mountains)
+                bm.x += bm.speed * dt;
+                bm.mesh.position.set(bm.x, bm.y + Math.sin(STATE.elapsed * 2.2) * 0.45, bm.z);
+                bm.mesh.rotation.x = Math.sin(STATE.elapsed * 1.6) * 0.03;
+
+                // Subtle contrail smoke from outer engines
+                bm.trailTimer -= dt;
+                if (bm.trailTimer <= 0 && bm.x < 175) {
+                    bm.trailTimer = mob ? 0.14 : 0.08;
+                    const maxSmoke = mob ? 18 : 34;
+                    for (const ez of [-11.4, 11.4]) {
+                        ENGINE.trimFxList(STATE.lists.smoke, maxSmoke, false, true);
+                        const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.28, depthWrite: false }));
+                        sm.position.set(bm.x - 1.5, bm.y - 0.5, bm.z + ez);
+                        sm.scale.set(2.4, 2.4, 1);
+                        sm.userData = { life: 0.9, maxLife: 0.9, vy: 0.4, vx: -2.0, vz: (Math.random() - 0.5) * 0.6, grow: 2.2 };
+                        SCENE.add(sm); STATE.lists.smoke.push(sm);
+                    }
+                }
+
                 if (bm.sfxCd > 0) bm.sfxCd -= dt;
                 if (bm.flashCd > 0) bm.flashCd -= dt;
                 if (bm.flashLight && bm.flashLight.intensity > 0) {
                     bm.flashLight.intensity = Math.max(0, bm.flashLight.intensity - dt * 28);
                 }
-
-                // Move heavy bomber straight across battlefield
-                bm.x += bm.speed * dt;
-                bm.mesh.position.set(bm.x, bm.y + Math.sin(STATE.elapsed * 2.2) * 0.65, bm.z);
-
-                // Lightweight engine smoke trails (2 engines on mobile, 4 on PC)
-                bm.trailTimer -= dt;
-                if (bm.trailTimer <= 0 && bm.x < 210) {
-                    bm.trailTimer = mob ? 0.22 : 0.14;
-                    const engines = mob ? [-11.4, 11.4] : [-11.4, -6.2, 6.2, 11.4];
-                    for (const ez of engines) {
-                        ENGINE.trimFxList(STATE.lists.smoke, mob ? 18 : 34, false, true);
-                        const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.30, depthWrite: false }));
-                        sm.position.set(bm.x - 4.0, bm.y - 0.5, ez); sm.scale.set(2.4, 2.4, 1);
-                        sm.userData = { life: 1.15, maxLife: 1.15, vy: 0.4, vx: -1.2, vz: 0, grow: 3.0 };
-                        SCENE.add(sm); STATE.lists.smoke.push(sm);
-                    }
-                }
-
-                // Release lighter, well-paced carpet bombs over arena
-                if (bm.x > -148 && bm.x < 142) {
+                // Release bombs in a large circle around the base
+                if (bm.x > -90 && bm.x < 70) {
                     bm.dropTimer -= dt;
                     if (bm.dropTimer <= 0) {
-                        bm.dropTimer = mob ? 0.30 : 0.22;
-                        const tx = U.clamp(bm.x + 28 + (Math.random() - 0.5) * 44, -142, 142);
-                        const tz = (Math.random() - 0.5) * 190;
-                        this.spawnAirBomb(bm.x, bm.y, (Math.random() - 0.5) * 8, tx, tz, 'carpet');
+                        bm.dropTimer = mob ? 0.24 : 0.16;
+                        const ang = Math.random() * U.PI2;
+                        const rad = (bm.isVictory ? 32 : 8) + Math.random() * (bm.isVictory ? 28 : 42);
+                        const tx = Math.cos(ang) * rad;
+                        const tz = Math.sin(ang) * rad;
+                        this.spawnAirBomb(bm.x, bm.y, (Math.random() - 0.5) * 6, tx, tz, 'carpet');
                     }
                     bm.whistleTimer -= dt;
                     if (bm.whistleTimer <= 0) {
-                        bm.whistleTimer = 1.1 + Math.random() * 0.6;
+                        bm.whistleTimer = 1.0 + Math.random() * 0.5;
                         AUDIO.synthBombWhistle();
                     }
+                }
+
+                // Animate Victory Dome Shield expanding around the base
+                if (bm.shieldMesh) {
+                    bm.shieldScale = U.lerp(bm.shieldScale, 1.0, Math.min(1, dt * 3.2));
+                    bm.shieldMesh.scale.setScalar(bm.shieldScale);
+                    bm.shieldMesh.rotation.y += dt * 0.35;
                 }
 
                 // Trigger guaranteed direct bombs onto base, radar, player & every enemy
@@ -4380,26 +4935,29 @@
                     b.vel.y -= b.g * dt;
                     b.mesh.position.addScaledVector(b.vel, dt);
                     b.mesh.rotation.z = U.clamp(-b.vel.x / 60, -0.7, 0.7);
-                    if (b.mesh.position.y <= 0.2) {
-                        const pt = b.mesh.position.clone(); pt.y = 0.3;
+                    const hitShield = bm.isVictory && b.mesh.position.y > 0.2 && Math.hypot(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z) <= 28.2;
+                    if (b.mesh.position.y <= 0.2 || hitShield) {
+                        const pt = b.mesh.position.clone();
+                        if (!hitShield) pt.y = 0.3;
                         SCENE.remove(b.mesh); bm.bombs.splice(i, 1);
 
                         const heavy = b.kind !== 'carpet';
                         ENGINE.triggerBomberExp(pt, heavy);
                         if (bm.flashLight) {
-                            bm.flashLight.position.set(pt.x, 7.5, pt.z);
-                            bm.flashLight.intensity = heavy ? 8.5 : 5.2;
+                            bm.flashLight.position.set(pt.x, Math.max(7.5, pt.y + 3), pt.z);
+                            bm.flashLight.intensity = heavy ? 9.5 : 6.5;
                         }
                         if (bm.sfxCd <= 0 || heavy) {
                             bm.sfxCd = heavy ? 0.09 : 0.16;
                             AUDIO.playExp(heavy);
                         }
                         if (heavy || bm.flashCd <= 0) {
-                            bm.flashCd = 0.28;
-                            UI.flash(heavy ? 0.45 : 0.16);
+                            bm.flashCd = 0.20;
+                            UI.flash(heavy ? 0.52 : 0.26);
                         }
-                        STATE.shake = Math.max(STATE.shake, heavy ? 0.78 : 0.34);
+                        STATE.shake = Math.max(STATE.shake, heavy ? 0.92 : 0.52);
 
+                        if (bm.isVictory) continue;
                         if (b.kind === 'base') {
                             PLAYER.baseHp = 0;
                             if (SCENE_OBJS.flagMesh) SCENE_OBJS.flagMesh.visible = false;
@@ -4421,14 +4979,15 @@
                     }
                 }
 
-                // Cinematic wide camera overlooking the bomber & explosions
+                // Fixed higher camera tracking the bomber aircraft only until the center of the map
                 if (STATE.shake > 0) STATE.shake = Math.max(0, STATE.shake - dt * 1.15);
-                const sh = STATE.shake * 1.7;
-                const camX = U.clamp(bm.x * 0.22, -32, 32) + (Math.random() - 0.5) * sh;
-                const camZ = 66 + (Math.random() - 0.5) * sh;
-                const camY = 30 + (Math.random() - 0.5) * sh;
-                CAMERA.position.set(camX, camY, camZ);
-                CAMERA.lookAt(U.clamp(bm.x * 0.35, -35, 35), 11, 0);
+                const sh = STATE.shake * 2.1;
+                CAMERA.position.set(
+                    0 + (Math.random() - 0.5) * sh,
+                    58 + (Math.random() - 0.5) * sh,
+                    92 + (Math.random() - 0.5) * sh
+                );
+                CAMERA.lookAt(U.clamp(bm.x, -160, 0), bm.y * 0.65, bm.z);
 
                 // Finish sequence after bomber clears arena and all bombs detonate
                 const allDropped = bm.targets.every(t => t.done);
@@ -4437,8 +4996,14 @@
                     if (bm.endDelay <= 0) {
                         SCENE.remove(bm.mesh);
                         if (bm.flashLight) SCENE.remove(bm.flashLight);
+                        if (bm.shieldMesh) SCENE.remove(bm.shieldMesh);
+                        const wasVictory = bm.isVictory;
                         STATE.bomber = null;
-                        UI.showStats('gameOver', 'Tempo Esgotado!', 'Um bombardeiro devastou toda a área de batalha!');
+                        if (wasVictory) {
+                            UI.showStats('victory', 'Vitória Total!', 'A base resistiu ao bombardeio com o escudo refletor!');
+                        } else {
+                            UI.showStats('gameOver', 'Tempo Esgotado!', 'Um bombardeiro devastou toda a área de batalha!');
+                        }
                     }
                 }
             },
