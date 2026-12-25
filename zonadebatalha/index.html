@@ -1706,7 +1706,7 @@
         };
 
         const PLAYER = {
-            life: 20, maxLife: 20, deaths: 0, ammo: 15, maxAmmo: 15,
+            life: 20, maxLife: 20, phaseStartLife: 20, deaths: 0, ammo: 15, maxAmmo: 15,
             baseHp: 30, maxBaseHp: 30, phaseStartBaseHp: 30, phaseStartMaxBaseHp: 30, radarHp: 15, maxRadarHp: 15, radarAlive: true, gold: 0,
             inv: { repair: 0, baseRepair: 0, shield: 0, laser: 0 },
             firstUse: { repair: true, baseRepair: true, shield: true, laser: true },
@@ -3986,6 +3986,7 @@
                 STATE.phase = 1;
                 STATE.phaseStartTime = CONFIG.game.initTime;
                 STATE.time = STATE.phaseStartTime; STATE.timeAcc = 0;
+                PLAYER.life = PLAYER.maxLife; PLAYER.phaseStartLife = PLAYER.life;
                 PLAYER.maxBaseHp = 30; PLAYER.baseHp = 30; PLAYER.phaseStartBaseHp = 30; PLAYER.phaseStartMaxBaseHp = 30;
                 PLAYER.gold = 0; PLAYER.deaths = 0; PLAYER.specialEnergy = 0;
                 Object.keys(PLAYER.inv).forEach(k => PLAYER.inv[k] = 0);
@@ -4059,7 +4060,8 @@
                 const p = CONFIG.phases[STATE.phase], d = STATE.pData;
                 STATE.time = STATE.phaseStartTime;
                 STATE.timeAcc = 0;
-                // Reiniciar a fase restaura exatamente a condição da base no início dela.
+                // Reiniciar a fase restaura exatamente a vida do jogador e da base do início dela.
+                PLAYER.life = PLAYER.phaseStartLife !== undefined ? PLAYER.phaseStartLife : PLAYER.maxLife;
                 if (PLAYER.phaseStartBaseHp !== undefined) {
                     PLAYER.baseHp = PLAYER.phaseStartBaseHp;
                     PLAYER.maxBaseHp = PLAYER.phaseStartMaxBaseHp;
@@ -4122,7 +4124,8 @@
                 AUDIO.playBGM();
             },
             resetEntities() {
-                PLAYER.life = PLAYER.maxLife; PLAYER.ammo = PLAYER.maxAmmo; PLAYER.damageSmokeTimer = 0;
+                PLAYER.life = PLAYER.phaseStartLife !== undefined ? PLAYER.phaseStartLife : PLAYER.maxLife;
+                PLAYER.ammo = PLAYER.maxAmmo; PLAYER.damageSmokeTimer = 0;
                 PLAYER.baseHp = PLAYER.phaseStartBaseHp; PLAYER.maxBaseHp = PLAYER.phaseStartMaxBaseHp;
                 PLAYER.maxRadarHp = PLAYER.maxBaseHp / 2; PLAYER.radarHp = PLAYER.maxRadarHp; PLAYER.radarAlive = true;
                 PLAYER.buffs.shield = 0; PLAYER.buffs.laser = 0; PLAYER.fireTimer = 0; PLAYER.invulnTimer = 0; PLAYER.speed = 0; PLAYER.barrelRecoil = 0;
@@ -4211,6 +4214,8 @@
                 STATE.phase = 1;
                 STATE.phaseStartTime = CONFIG.game.initTime;
                 STATE.time = STATE.phaseStartTime; STATE.timeAcc = 0;
+                PLAYER.life = PLAYER.maxLife; PLAYER.phaseStartLife = PLAYER.life;
+                PLAYER.deaths = 0;
                 PLAYER.maxBaseHp = PLAYER.phaseStartMaxBaseHp = 30;
                 PLAYER.baseHp = PLAYER.phaseStartBaseHp = 30;
                 this.restart();
@@ -4219,12 +4224,16 @@
                 STATE.phase++;
                 if (STATE.phase > CONFIG.game.totalPhases) UI.showStats('victory', 'Vitória Total!', 'Você defendeu a cidade contra todas as ondas!');
                 else {
-                    // A base recebe +5 de vida atual por onda; a vida máxima permanece inalterada.
-                    PLAYER.maxBaseHp = 30;
+                    // O jogador e a base recebem +5 de vida atual por onda, sem alterar suas vidas máximas.
                     PLAYER.baseHp = Math.min(PLAYER.maxBaseHp, PLAYER.baseHp + 5);
                     PLAYER.phaseStartBaseHp = PLAYER.baseHp;
-                    PLAYER.phaseStartMaxBaseHp = 30;
-                    STATE.phaseStartTime = CONFIG.game.initTime;
+                    PLAYER.phaseStartMaxBaseHp = PLAYER.maxBaseHp;
+                    PLAYER.life = Math.min(PLAYER.maxLife, PLAYER.life + 5);
+                    PLAYER.phaseStartLife = PLAYER.life;
+                    // O cronômetro é compartilhado pelas sete ondas: a próxima começa
+                    // com o saldo que restou, e esse saldo vira o ponto de restauração.
+                    STATE.phaseStartTime = Math.max(0, STATE.time);
+                    STATE.time = STATE.phaseStartTime;
                     this.restart();
                 }
             },
