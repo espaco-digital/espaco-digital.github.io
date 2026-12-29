@@ -804,12 +804,32 @@
             height: 158px;
             border-radius: 50%;
             overflow: hidden;
-            border: 2px solid rgba(56, 201, 224, 0.42);
-            background: rgba(7, 14, 18, 0.72);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), inset 0 0 18px rgba(0, 229, 255, 0.14);
+            border: 4px solid #39443a;
+            background: radial-gradient(circle at 35% 28%, #25332a, #090e0b 72%);
+            box-shadow: 0 0 0 1px rgba(197, 207, 190, 0.28), 0 8px 24px rgba(0, 0, 0, 0.58), inset 0 0 0 2px rgba(5, 9, 6, 0.95), inset 0 0 20px rgba(118, 174, 117, 0.18);
             pointer-events: none;
         }
-        #radar-canvas { width: 100%; height: 100%; display: block; }
+        #radar-wrap::before {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            border: 1px solid rgba(175, 202, 171, 0.30);
+            border-radius: 50%;
+            box-shadow: inset 0 0 12px rgba(150, 214, 149, 0.12);
+            pointer-events: none;
+            z-index: 2;
+        }
+        #radar-wrap::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: repeating-linear-gradient(0deg, rgba(190, 224, 185, 0.025) 0px, rgba(190, 224, 185, 0.025) 1px, transparent 1px, transparent 3px);
+            opacity: 0.55;
+            pointer-events: none;
+            z-index: 3;
+        }
+        #radar-canvas { width: 100%; height: 100%; display: block; position: relative; z-index: 1; }
         #radar-wrap #prep-banner { position: absolute; top: 0; left: 0; transform: none; width: 100%; height: 100%; }
 
         /* Screen FX */
@@ -1480,7 +1500,7 @@
                 radius: 2.85, recoil: 1.15, fireCooldown: 0.95, fireRange: 44,
                 invulnTime: 2.2,
                 specialMult: 3.0, specialMax: 10,
-                specialRadius: 18, specialStun: 5.0, critChance: 0.10,
+                specialRadius: 18, specialStun: 5.0, critChance: 0.05,
                 prepTime: 10.0, baseReloadAmmo: 3
             },
             enemy: { maxSpeed: 0.125, accel: 0.004, fireCooldown: 2.7, respawnDelay: 2.6 },
@@ -1489,13 +1509,13 @@
             game: { totalPhases: 7, initTime: 20 * 60, maxDeaths: 3 },
             phases: [
                 null,
-                { c: 3, k: 1, b: 1, f: 0, max: 2, mines: 0,  timeOfDay: 0.0,  rain: false },
-                { c: 4, k: 1, b: 1, f: 0, max: 2, mines: 0,  timeOfDay: 0.0,  rain: false },
-                { c: 5, k: 2, b: 1, f: 0, max: 2, mines: 6,  timeOfDay: 0.0,  rain: false },
-                { c: 6, k: 2, b: 1, f: 0, max: 3, mines: 6,  timeOfDay: 0.48, rain: true },
-                { c: 7, k: 3, b: 1, f: 0, max: 3, mines: 8,  timeOfDay: 0.56, rain: true },
-                { c: 8, k: 3, b: 1, f: 0, max: 3, mines: 8,  timeOfDay: 0.80, rain: true },
-                { c: 10, k: 4, b: 1, f: 1, max: 4, mines: 10, timeOfDay: 0.88, rain: true }
+                { c: 3, k: 0, b: 1, f: 0, m: 0, max: 2, mines: 0,  timeOfDay: 0.0,  rain: false },
+                { c: 4, k: 0, b: 1, f: 0, m: 0, max: 2, mines: 0,  timeOfDay: 0.0,  rain: false },
+                { c: 5, k: 0, b: 1, f: 0, m: 1, max: 2, mines: 6,  timeOfDay: 0.0,  rain: false },
+                { c: 6, k: 0, b: 1, f: 0, m: 1, max: 3, mines: 6,  timeOfDay: 0.48, rain: true },
+                { c: 7, k: 0, b: 1, f: 0, m: 2, max: 3, mines: 8,  timeOfDay: 0.56, rain: true },
+                { c: 8, k: 0, b: 1, f: 0, m: 2, max: 3, mines: 8,  timeOfDay: 0.80, rain: true },
+                { c: 10, k: 0, b: 1, f: 1, m: 3, max: 4, mines: 10, timeOfDay: 0.88, rain: true }
             ],
             shop: [
                 { id: 'repair', name: 'Kit Reparo', desc: 'Recupera 50% da vida do tanque.', cost: 200, msg: 'Blindagem reparada em 50%!' },
@@ -1609,6 +1629,43 @@
                 if (bestT === null) return null;
                 return { t: bestT, point: new THREE.Vector3().lerpVectors(p0, p1, bestT) };
             },
+            segmentIntersectsMountain(p0, p1, mountain, pad = 0) {
+                const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
+                const h = mountain.height, baseY = mountain.baseY ?? -2, baseR = mountain.radius;
+                const profile = mountain.profile || [[0, 0.82], [0.06, 0.98], [0.16, 1.02], [0.28, 0.96], [0.42, 0.82], [0.58, 0.64], [0.72, 0.46], [0.83, 0.30], [0.91, 0.16], [0.96, 0.075], [0.99, 0.035], [1, 0]];
+                const radiusAt = y => {
+                    const f = U.clamp((y - baseY) / h, 0, 1);
+                    for (let i = 1; i < profile.length; i++) {
+                        if (f <= profile[i][0]) {
+                            const [y0, r0] = profile[i - 1], [y1, r1] = profile[i];
+                            const t = (f - y0) / Math.max(1e-6, y1 - y0);
+                            return baseR * (r0 + (r1 - r0) * t) + pad;
+                        }
+                    }
+                    return pad;
+                };
+                let hitT = null;
+                const samples = 56;
+                for (let i = 0; i <= samples; i++) {
+                    const t = i / samples;
+                    const x = p0.x + dx * t, y = p0.y + dy * t, z = p0.z + dz * t;
+                    if (y < baseY || y > baseY + h) continue;
+                    const r = radiusAt(y);
+                    const ox = x - mountain.x, oz = z - mountain.z;
+                    if (ox * ox + oz * oz <= r * r) { hitT = t; break; }
+                }
+                if (hitT === null) return null;
+                // Refine the first contact so the hit point remains stable at high projectile speeds.
+                let lo = Math.max(0, hitT - 1 / samples), hi = hitT;
+                for (let i = 0; i < 9; i++) {
+                    const mid = (lo + hi) * 0.5;
+                    const x = p0.x + dx * mid, y = p0.y + dy * mid, z = p0.z + dz * mid;
+                    const ox = x - mountain.x, oz = z - mountain.z;
+                    if (y >= baseY && y <= baseY + h && ox * ox + oz * oz <= radiusAt(y) ** 2) hi = mid;
+                    else lo = mid;
+                }
+                return { t: hi, point: new THREE.Vector3().lerpVectors(p0, p1, hi) };
+            },
             segmentIntersectsCone(p0, p1, cx, cz, baseR, h, baseY = 0) {
                 const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
                 const fx = p0.x - cx, fz = p0.z - cz;
@@ -1642,6 +1699,129 @@
                 if (bestT === null) return null;
                 return { t: bestT, point: new THREE.Vector3().lerpVectors(p0, p1, bestT) };
             },
+            resolveOBBWall(entity, wall) {
+                const c = this.getTankCol(entity);
+                const dx = entity.position.x - wall.x, dz = entity.position.z - wall.z;
+                const cs = Math.cos(wall.yaw), sn = Math.sin(wall.yaw);
+                const lx = dx * cs - dz * sn;
+                const lz = dx * sn + dz * cs;
+                const delta = entity.rotation.y - wall.yaw;
+                const ex = Math.abs(Math.cos(delta)) * c.hw + Math.abs(Math.sin(delta)) * c.hl;
+                const ez = Math.abs(Math.sin(delta)) * c.hw + Math.abs(Math.cos(delta)) * c.hl;
+                const px = wall.halfW + ex - Math.abs(lx);
+                const pz = wall.halfD + ez - Math.abs(lz);
+                if (px <= 0 || pz <= 0) return null;
+                if (px < pz) {
+                    const sign = lx >= 0 ? 1 : -1;
+                    entity.position.x += cs * sign * (px + 0.01);
+                    entity.position.z -= sn * sign * (px + 0.01);
+                    return { nx: -cs * sign, nz: sn * sign, pen: px };
+                }
+                const sign = lz >= 0 ? 1 : -1;
+                entity.position.x += sn * sign * (pz + 0.01);
+                entity.position.z += cs * sign * (pz + 0.01);
+                return { nx: -sn * sign, nz: -cs * sign, pen: pz };
+            },
+            resolveObstacle(entity, o) {
+                return o.isWall ? this.resolveOBBWall(entity, o) : this.resolveOBBCircle(entity, o.x, o.z, o.radius);
+            },
+            segmentIntersectsWall(p0, p1, wall, pad = 0) {
+                const cs = Math.cos(wall.yaw), sn = Math.sin(wall.yaw);
+                const local = (pt) => {
+                    const dx = pt.x - wall.x, dz = pt.z - wall.z;
+                    return { x: dx * cs - dz * sn, y: pt.y, z: dx * sn + dz * cs };
+                };
+                const a = local(p0), b = local(p1);
+                const min = { x: -wall.halfW - pad, y: -pad, z: -wall.halfD - pad };
+                const max = { x: wall.halfW + pad, y: wall.height + pad, z: wall.halfD + pad };
+                let tmin = 0, tmax = 1;
+                for (const ax of ['x', 'y', 'z']) {
+                    const d = b[ax] - a[ax];
+                    if (Math.abs(d) < 1e-7) {
+                        if (a[ax] < min[ax] || a[ax] > max[ax]) return null;
+                    } else {
+                        let t1 = (min[ax] - a[ax]) / d, t2 = (max[ax] - a[ax]) / d;
+                        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+                        tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+                        if (tmin > tmax) return null;
+                    }
+                }
+                return { t: tmin, point: new THREE.Vector3().lerpVectors(p0, p1, tmin) };
+            },
+            navigationWaypoint(start, target, clearance = 3.0) {
+                const obstacles = [];
+                for (const o of STATE.lists.obs) {
+                    if (o.isBase || o.isRadar) continue;
+                    const rawR = o.isWall
+                        ? Math.hypot(o.halfW, o.halfD)
+                        : (o.isTree ? Math.max(o.radius || 0, (o.canopyR || o.radius || 0) * 0.78) : (o.radius || 0));
+                    if (rawR > 0.1) obstacles.push({ x: o.x, z: o.z, r: rawR + clearance });
+                }
+                for (const mt of STATE.lists.mountains) obstacles.push({ x: mt.x, z: mt.z, r: mt.radius + clearance });
+                // Destroyed tanks remain solid obstacles and can be routed around.
+                for (const wreck of STATE.lists.wrecks) {
+                    const wc = this.getTankCol(wreck);
+                    obstacles.push({ x: wreck.position.x, z: wreck.position.z, r: wc.r + clearance });
+                }
+                if (!obstacles.length) return new THREE.Vector3(target.x, 0, target.z);
+
+                const segDistSq = (o, a, b) => {
+                    const dx = b.x - a.x, dz = b.z - a.z;
+                    const ll = dx * dx + dz * dz;
+                    const t = ll > 1e-8 ? U.clamp(((o.x - a.x) * dx + (o.z - a.z) * dz) / ll, 0, 1) : 0;
+                    const px = a.x + dx * t, pz = a.z + dz * t;
+                    const ox = o.x - px, oz = o.z - pz;
+                    return ox * ox + oz * oz;
+                };
+                const directBlockers = obstacles.filter(o => segDistSq(o, start, target) < (o.r + 0.15) * (o.r + 0.15));
+                if (!directBlockers.length) return new THREE.Vector3(target.x, 0, target.z);
+
+                const relevant = obstacles
+                    .map(o => ({ ...o, lineD2: segDistSq(o, start, target) }))
+                    .filter(o => o.lineD2 < (o.r + 11) * (o.r + 11))
+                    .sort((a, b) => a.lineD2 - b.lineD2)
+                    .slice(0, 6);
+                const nodes = [{ x: start.x, z: start.z }, { x: target.x, z: target.z }];
+                for (const o of relevant) {
+                    const ringR = o.r + 1.35;
+                    for (let i = 0; i < 12; i++) {
+                        const a = i * (Math.PI * 2 / 12);
+                        nodes.push({ x: o.x + Math.cos(a) * ringR, z: o.z + Math.sin(a) * ringR });
+                    }
+                }
+                const canTravel = (ia, ib) => {
+                    const a = nodes[ia], b = nodes[ib];
+                    for (const o of obstacles) {
+                        if (segDistSq(o, a, b) >= (o.r - 0.12) * (o.r - 0.12)) continue;
+                        if (ia === 0) {
+                            const sx = a.x - o.x, sz = a.z - o.z;
+                            if (sx * sx + sz * sz < o.r * o.r) {
+                                const vx = b.x - a.x, vz = b.z - a.z;
+                                if (sx * vx + sz * vz > 0.05) continue;
+                            }
+                        }
+                        return false;
+                    }
+                    return true;
+                };
+                const n = nodes.length, costs = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), used = new Array(n).fill(false);
+                costs[0] = 0;
+                for (let step = 0; step < n; step++) {
+                    let u = -1, best = Infinity;
+                    for (let i = 0; i < n; i++) if (!used[i] && costs[i] < best) { best = costs[i]; u = i; }
+                    if (u < 0 || u === 1) break;
+                    used[u] = true;
+                    for (let v = 1; v < n; v++) {
+                        if (used[v] || v === u || !canTravel(u, v)) continue;
+                        const nd = best + Math.hypot(nodes[v].x - nodes[u].x, nodes[v].z - nodes[u].z);
+                        if (nd < costs[v]) { costs[v] = nd; prev[v] = u; }
+                    }
+                }
+                if (prev[1] < 0) return new THREE.Vector3(target.x, 0, target.z);
+                let first = 1;
+                while (prev[first] !== 0 && prev[first] !== -1) first = prev[first];
+                return new THREE.Vector3(nodes[first].x, 0, nodes[first].z);
+            },
             checkTreeHit(p0, p1, o, pad = 0) {
                 let best = null;
                 const keep = h => { if (h && (!best || h.t < best.t)) best = h; };
@@ -1657,13 +1837,19 @@
             raycastWorld(p0, p1, pad = 0) {
                 let best = null;
                 for (const o of STATE.lists.obs) {
-                    if (!o.isTree) continue;
-                    const h = this.checkTreeHit(p0, p1, o, pad);
-                    if (h && (!best || h.t < best.t)) best = { ...h, kind: 'tree', obj: o };
+                    let h = null, kind = '';
+                    if (o.isTree) { h = this.checkTreeHit(p0, p1, o, pad); kind = 'tree'; }
+                    else if (o.isWall) { h = this.segmentIntersectsWall(p0, p1, o, pad); kind = 'wall'; }
+                    if (h && (!best || h.t < best.t)) best = { ...h, kind, obj: o };
                 }
                 for (const mt of STATE.lists.mountains) {
-                    const h = this.segmentIntersectsCone(p0, p1, mt.x, mt.z, mt.radius + pad, mt.height, mt.baseY);
+                    const h = this.segmentIntersectsMountain(p0, p1, mt, pad);
                     if (h && (!best || h.t < best.t)) best = { ...h, kind: 'mountain', obj: mt };
+                }
+                // Wrecks block line of sight, lasers and muzzle checks after destruction.
+                for (const wreck of STATE.lists.wrecks) {
+                    const h = this.segmentIntersectsTankOBB(p0, p1, wreck, pad);
+                    if (h && (!best || h.t < best.t)) best = { ...h, kind: 'wreck', obj: wreck };
                 }
                 return best;
             },
@@ -1691,16 +1877,18 @@
             dmgVignette: 0,
             shopFromDebug: false,
             lists: {
-                enemies: [], proj: [], eProj: [], mines: [], drops: [], obs: [], mountains: [],
+                enemies: [], wrecks: [], proj: [], eProj: [], mortarShells: [], mines: [], drops: [], obs: [], mountains: [],
                 parts: [], fireballs: [], smoke: [], debris: [], rings: [], empDomes: [], scorch: [],
                 healFx: [], interacts: [], statues: [], temp: [], flash: [], floaters: []
             },
             transpTrees: [],
             stats: { lvl: freshStats(), gen: freshStats() },
-            pData: { total: 0, spawned: 0, defeated: 0, max: 2, queue: [], spawnTimer: 0, prepTimer: 0, prepActive: false },
+            pData: { total: 0, spawned: 0, defeated: 0, enemyTotal: 0, enemyDefeated: 0, max: 2, queue: [], spawnTimer: 0, prepTimer: 0, prepActive: false, mortarCount: 0, mortarAttackTimer: 30, mortarWarned: false, mortarNextId: 0 },
             debug: { invuln: false, baseInvuln: false, infAmmo: false, infTime: false, infItems: false, infMap: { repair: false, baseRepair: false, shield: false, laser: false } },
             qte: { active: false, target: null },
             cin: null,
+            mortarIntro: null,
+            mortarIntroShown: false,
             bomber: null,
             env: { night: 0, target: 0, rain: 0, rainTarget: 0, flash: 0, lightningTimer: 4.0 }
         };
@@ -1712,7 +1900,7 @@
             firstUse: { repair: true, baseRepair: true, shield: true, laser: true },
             itemIdx: -1, buffs: { shield: 0, laser: 0 },
             fireTimer: 0, invulnTimer: 0, speed: 0, barrelRecoil: 0,
-            specialEnergy: 0, isHoldingFire: false, chargeTime: 0, damageSmokeTimer: 0,
+            specialEnergy: 0, isHoldingFire: false, chargeTime: 0, damageSmokeTimer: 0, baseDamageSmokeTimer: 0, radarDamageSmokeTimer: 0,
             isShielded() { return this.buffs.shield > 0; },
             addSpecial(amt) {
                 if (amt <= 0) return;
@@ -1909,30 +2097,33 @@
                 fn(c.getContext('2d'), w, h);
                 const t = new THREE.CanvasTexture(c);
                 if (repeat > 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
-                t.anisotropy = 4;
+                t.anisotropy = 8;
+                if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
                 return t;
             },
             grass() {
-                return this.make(512, 512, (ctx, w, h) => {
-                    ctx.fillStyle = '#3f4b32'; ctx.fillRect(0, 0, w, h);
+                return this.make(768, 768, (ctx, w, h) => {
+                    const base = ctx.createLinearGradient(0, 0, w, h);
+                    base.addColorStop(0, '#46563a'); base.addColorStop(0.48, '#39492f'); base.addColorStop(1, '#4e5638');
+                    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
                     // Mud & moss blotches
-                    for (let i = 0; i < 650; i++) {
-                        const r = 6 + Math.random() * 24;
-                        ctx.fillStyle = Math.random() > 0.55 ? 'rgba(66,78,48,0.34)' : 'rgba(56,50,38,0.28)';
+                    for (let i = 0; i < 1050; i++) {
+                        const r = 5 + Math.random() * 32;
+                        ctx.fillStyle = Math.random() > 0.55 ? 'rgba(78,91,54,0.31)' : 'rgba(56,48,36,0.25)';
                         ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, r, 0, U.PI2); ctx.fill();
                     }
                     // Fine grass blades & dry straw
-                    const cols = ['#495838', '#333e28', '#56623d', '#686043', '#2b3421'];
-                    for (let i = 0; i < 18000; i++) {
+                    const cols = ['#596846', '#343f2d', '#65734b', '#77704d', '#293322', '#4a5939', '#847b53'];
+                    for (let i = 0; i < 28000; i++) {
                         ctx.fillStyle = cols[(Math.random() * cols.length) | 0];
                         ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 2.2 + 0.7, Math.random() * 6 + 1.5);
                     }
                 }, 26);
             },
             grassBump() {
-                return this.make(256, 256, (ctx, w, h) => {
+                return this.make(512, 512, (ctx, w, h) => {
                     ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
-                    for (let i = 0; i < 9000; i++) {
+                    for (let i = 0; i < 16000; i++) {
                         const v = 90 + ((Math.random() * 90) | 0);
                         ctx.fillStyle = `rgb(${v},${v},${v})`;
                         ctx.fillRect(Math.random() * w, Math.random() * h, 2, 3);
@@ -1959,15 +2150,7 @@
                     ctx.strokeStyle = 'rgba(20,22,22,0.5)'; ctx.lineWidth = 4;
                     for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
                     for (let y = 0; y <= h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-                    // Tactical worn yellow-ochre ring & H
-                    ctx.strokeStyle = 'rgba(194,162,74,0.82)'; ctx.lineWidth = 14;
-                    ctx.beginPath(); ctx.arc(w / 2, h / 2, 184, 0, U.PI2); ctx.stroke();
-                    ctx.strokeStyle = 'rgba(218,218,214,0.52)'; ctx.lineWidth = 22;
-                    ctx.beginPath();
-                    ctx.moveTo(w / 2 - 58, h / 2 - 70); ctx.lineTo(w / 2 - 58, h / 2 + 70);
-                    ctx.moveTo(w / 2 + 58, h / 2 - 70); ctx.lineTo(w / 2 + 58, h / 2 + 70);
-                    ctx.moveTo(w / 2 - 58, h / 2); ctx.lineTo(w / 2 + 58, h / 2);
-                    ctx.stroke();
+                    // Plain worn concrete texture: no helipad lettering or painted markings.
                 });
             },
             armor(baseHex, patchA, patchB, stripeHex = null) {
@@ -2021,6 +2204,18 @@
                         ctx.fillRect(Math.random() * w, y, 2 + Math.random() * 5, 2 + Math.random() * 4);
                     }
                 });
+            },
+            rockBump() {
+                return this.make(512, 512, (ctx, w, h) => {
+                    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+                    for (let i = 0; i < 6200; i++) {
+                        const v = 72 + Math.random() * 112;
+                        ctx.fillStyle = `rgba(${v},${v},${v},${0.12 + Math.random() * 0.38})`;
+                        const rw = 2 + Math.random() * 9, rh = 2 + Math.random() * 12;
+                        ctx.save(); ctx.translate(Math.random() * w, Math.random() * h); ctx.rotate((Math.random() - 0.5) * 0.8);
+                        ctx.fillRect(-rw / 2, -rh / 2, rw, rh); ctx.restore();
+                    }
+                }, 3);
             },
             flag() {
                 return this.make(256, 160, (ctx, w, h) => {
@@ -2289,7 +2484,9 @@
 
                 document.getElementById('val-wave').textContent = STATE.phase === 'test' ? 'TRN' : `${STATE.phase}/${CONFIG.game.totalPhases}`;
                 document.getElementById('val-time').textContent = (STATE.debug.infTime || STATE.phase === 'test') ? '∞' : this.fmtTime(STATE.time);
-                document.getElementById('val-enemies').textContent = STATE.phase === 'test' ? '∞' : `${STATE.pData.defeated}/${STATE.pData.total}`;
+                const regularEnemyTotal = STATE.pData.enemyTotal ?? Math.max(0, STATE.pData.total - (STATE.pData.mortarCount || 0));
+                const regularEnemyDefeated = STATE.pData.enemyDefeated ?? Math.min(STATE.pData.defeated, regularEnemyTotal);
+                document.getElementById('val-enemies').textContent = STATE.phase === 'test' ? '∞' : `${Math.min(regularEnemyDefeated, regularEnemyTotal)}/${regularEnemyTotal}`;
                 document.getElementById('val-deaths').textContent = `${PLAYER.deaths}/${CONFIG.game.maxDeaths}`;
 
                 const nameEl = document.getElementById('item-name-txt');
@@ -2357,55 +2554,112 @@
                 const w = 160, c = 80, maxR = CONFIG.map.radius;
                 const toRadar = (x, z) => {
                     const dx = x - SCENE_OBJS.tank.position.x, dz = z - SCENE_OBJS.tank.position.z;
-                    const cos = Math.cos(-STATE.camAngle), sin = Math.sin(-STATE.camAngle);
-                    const rx = -(dx * cos + dz * sin) / maxR * 70;
-                    const ry = -(dz * cos - dx * sin) / maxR * 70;
+                    // North-up tactical display: contacts stay fixed while the player icon shows hull heading.
+                    const rx = dx / maxR * 70;
+                    const ry = -dz / maxR * 70;
                     return { x: c + rx, y: c + ry };
                 };
 
                 ctx.clearRect(0, 0, w, w);
-                ctx.fillStyle = 'rgba(6, 18, 22, 0.92)';
-                ctx.beginPath(); ctx.arc(c, c, 78, 0, U.PI2); ctx.fill();
-                ctx.strokeStyle = 'rgba(56, 201, 224, 0.22)'; ctx.lineWidth = 1;
-                [26, 52, 76].forEach(r => { ctx.beginPath(); ctx.arc(c, c, r, 0, U.PI2); ctx.stroke(); });
-                ctx.beginPath(); ctx.moveTo(c, 4); ctx.lineTo(c, w - 4); ctx.moveTo(4, c); ctx.lineTo(w - 4, c); ctx.stroke();
+                ctx.save();
+                ctx.beginPath(); ctx.arc(c, c, 77, 0, U.PI2); ctx.clip();
+                const bg = ctx.createRadialGradient(c, c, 5, c, c, 80);
+                bg.addColorStop(0, '#1b3025'); bg.addColorStop(0.62, '#102219'); bg.addColorStop(1, '#07110c');
+                ctx.fillStyle = bg; ctx.fillRect(0, 0, w, w);
 
-                // Sweep line
-                const swAng = (STATE.elapsed * 2.2) % U.PI2;
-                ctx.strokeStyle = 'rgba(56, 201, 224, 0.52)'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(swAng) * 76, c + Math.sin(swAng) * 76); ctx.stroke();
+                // Faint instrument grid and distance rings.
+                ctx.strokeStyle = 'rgba(145, 185, 145, 0.16)'; ctx.lineWidth = 0.7;
+                for (let r of [18, 36, 54, 72]) { ctx.beginPath(); ctx.arc(c, c, r, 0, U.PI2); ctx.stroke(); }
+                for (let a = 0; a < U.PI2; a += Math.PI / 8) {
+                    ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * 8, c + Math.sin(a) * 8);
+                    ctx.lineTo(c + Math.cos(a) * 75, c + Math.sin(a) * 75); ctx.stroke();
+                }
+                ctx.strokeStyle = 'rgba(180, 210, 180, 0.22)'; ctx.lineWidth = 0.8;
+                ctx.beginPath(); ctx.moveTo(c, 6); ctx.lineTo(c, 154); ctx.moveTo(6, c); ctx.lineTo(154, c); ctx.stroke();
 
-                // Trees
-                ctx.fillStyle = 'rgba(84, 128, 76, 0.38)';
+                // Phosphor sweep with a fading sector.
+                const swAng = (STATE.elapsed * 1.9) % U.PI2;
+                if (typeof ctx.createConicGradient === 'function') {
+                    const sweep = ctx.createConicGradient(swAng - 0.72, c, c);
+                    sweep.addColorStop(0, 'rgba(117, 255, 158, 0.00)');
+                    sweep.addColorStop(0.13, 'rgba(117, 255, 158, 0.04)');
+                    sweep.addColorStop(0.19, 'rgba(117, 255, 158, 0.24)');
+                    sweep.addColorStop(0.205, 'rgba(150, 255, 180, 0.42)');
+                    sweep.addColorStop(0.22, 'rgba(117, 255, 158, 0.02)');
+                    sweep.addColorStop(1, 'rgba(117, 255, 158, 0.00)');
+                    ctx.fillStyle = sweep; ctx.fillRect(0, 0, w, w);
+                } else {
+                    ctx.fillStyle = 'rgba(117, 255, 158, 0.16)';
+                    ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, 74, swAng - 0.25, swAng + 0.025); ctx.closePath(); ctx.fill();
+                }
+                ctx.strokeStyle = 'rgba(151, 255, 181, 0.72)'; ctx.lineWidth = 1.25;
+                ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(swAng) * 74, c + Math.sin(swAng) * 74); ctx.stroke();
+
+                // Terrain returns.
+                ctx.fillStyle = 'rgba(123, 160, 102, 0.48)';
                 STATE.lists.obs.forEach(o => {
                     if (!o.isTree) return;
                     const p = toRadar(o.x, o.z);
-                    ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, U.PI2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, U.PI2); ctx.fill();
+                });
+                STATE.lists.mountains.forEach(mt => {
+                    const p = toRadar(mt.x, mt.z);
+                    ctx.fillStyle = 'rgba(105, 137, 102, 0.36)';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, U.PI2); ctx.fill();
                 });
 
-                // Drops
-                ctx.fillStyle = '#ffe680';
+                // Supply drops.
                 STATE.lists.drops.forEach(d => {
                     const p = toRadar(d.position.x, d.position.z);
-                    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
+                    ctx.fillStyle = '#f2d477'; ctx.fillRect(-2.1, -2.1, 4.2, 4.2); ctx.restore();
                 });
 
-                // Base
+                // Base and radar installations.
                 const bp = toRadar(0, 0);
-                ctx.fillStyle = '#38a1ff';
-                ctx.beginPath(); ctx.arc(bp.x, bp.y, 4.5, 0, U.PI2); ctx.fill();
+                ctx.fillStyle = 'rgba(84, 178, 255, 0.18)'; ctx.beginPath(); ctx.arc(bp.x, bp.y, 8, 0, U.PI2); ctx.fill();
+                ctx.strokeStyle = '#67b8ff'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(bp.x, bp.y, 5, 0, U.PI2); ctx.stroke();
+                ctx.fillStyle = '#a6d7ff'; ctx.fillRect(bp.x - 1, bp.y - 4, 2, 8); ctx.fillRect(bp.x - 4, bp.y - 1, 8, 2);
+                if (PLAYER.radarAlive) {
+                    const rp = toRadar(SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z);
+                    ctx.strokeStyle = '#8ed9ff'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(rp.x, rp.y, 3.2, 0, U.PI2); ctx.stroke();
+                    ctx.fillStyle = '#8ed9ff'; ctx.fillRect(rp.x - 1, rp.y - 1, 2, 2);
+                }
 
-                // Enemies
+                // Enemy contacts: mortars use amber diamonds, other hostiles use red returns.
                 STATE.lists.enemies.forEach(e => {
                     if (e.userData.isDead) return;
                     const p = toRadar(e.position.x, e.position.z);
-                    ctx.fillStyle = e.userData.type === 'finalBoss' ? '#ffd700' : (e.userData.type === 'boss' ? '#ff8822' : (e.userData.type === 'kamikaze' ? '#ff44cc' : '#ff3b4e'));
-                    ctx.beginPath(); ctx.arc(p.x, p.y, (e.userData.type === 'boss' || e.userData.type === 'finalBoss') ? 4.2 : 3.2, 0, U.PI2); ctx.fill();
+                    if (e.userData.type === 'mortar') {
+                        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
+                        ctx.fillStyle = '#ffc36c'; ctx.fillRect(-3.0, -3.0, 6.0, 6.0); ctx.restore();
+                        return;
+                    }
+                    const col = e.userData.type === 'finalBoss' ? '#ffe08b' : (e.userData.type === 'boss' ? '#ffad54' : (e.userData.type === 'kamikaze' ? '#ff6e9b' : '#ff6860'));
+                    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, (e.userData.type === 'boss' || e.userData.type === 'finalBoss') ? 4.0 : 2.8, 0, U.PI2); ctx.fill();
+                    if (e.userData.type === 'boss' || e.userData.type === 'finalBoss') {
+                        ctx.strokeStyle = col; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, 5.8, 0, U.PI2); ctx.stroke();
+                    }
                 });
 
-                // Player arrow
-                ctx.fillStyle = '#39e07a';
-                ctx.beginPath(); ctx.moveTo(c, c - 6); ctx.lineTo(c - 4.5, c + 4); ctx.lineTo(c + 4.5, c + 4); ctx.closePath(); ctx.fill();
+                // Player heading and center reticle.
+                ctx.save(); ctx.translate(c, c); ctx.rotate(SCENE_OBJS.tank.rotation.y);
+                ctx.fillStyle = '#a7ffb7'; ctx.strokeStyle = '#244c32'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(-5, 5); ctx.lineTo(0, 2); ctx.lineTo(5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.restore();
+                ctx.fillStyle = 'rgba(200, 255, 210, 0.55)'; ctx.beginPath(); ctx.arc(c, c, 1.2, 0, U.PI2); ctx.fill();
+                ctx.restore();
+
+                // Instrument bezel, compass labels and physical tick marks.
+                ctx.strokeStyle = 'rgba(181, 202, 179, 0.72)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(c, c, 77.5, 0, U.PI2); ctx.stroke();
+                ctx.strokeStyle = 'rgba(196, 219, 193, 0.55)'; ctx.lineWidth = 1;
+                for (let i = 0; i < 48; i++) {
+                    const a = i * U.PI2 / 48, r1 = i % 4 === 0 ? 71 : 74, r2 = 77;
+                    ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); ctx.lineTo(c + Math.cos(a) * r2, c + Math.sin(a) * r2); ctx.stroke();
+                }
+                ctx.font = '700 7px Roboto Condensed, Arial'; ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(204, 229, 204, 0.78)';
+                ctx.fillText('N', c, 13); ctx.fillText('E', 147, c + 2); ctx.fillText('S', c, 151); ctx.fillText('W', 13, c + 2);
             },
             buildShop() {
                 document.getElementById('shop-grid').innerHTML = CONFIG.shop.map(i => `
@@ -2655,7 +2909,7 @@
 
                 document.addEventListener('pointerlockchange', () => { this.lastMouseX = null; });
 
-                STATE.isTouch = ('ontouchstart' in window && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+                STATE.isTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && window.innerWidth <= 1280;
                 this.setupPauseHold();
                 this.setupTouch();
             },
@@ -2778,10 +3032,11 @@
         let SCENE, CAMERA, RENDERER;
         const SCENE_OBJS = {
             tank: null, turret: null, cannon: null, tip: null, muzzle: null, barrel: null, shieldBubble: null, chargeOrb: null,
+            regularTurret: null, regularCannon: null, regularTip: null, regularBarrel: null, laserTurret: null, laserCannon: null, laserTip: null, laserBarrel: null, laserTurretActive: false, searchLightTarget: null,
             searchLight: null, base: null, flagMesh: null, radarDish: null, radarUpper: null, radarBroken: null, beaconLight: null,
             radarPos: new THREE.Vector3(-6.8, 0, -5.8),
             laser: null, eLaser: null, ground: null, skyMat: null, stars: null, sun: null, moon: null,
-            clouds: null, dust: null, rainLines: null, rainPos: null, rainGeo: null, thunderBolt: null,
+            clouds: null, dust: null, rainLines: null, rainPos: null, rainGeo: null, thunderBolt: null, thunderGlow: null, thunderBranches: null, thunderLight: null,
             hemi: null, amb: null, dir: null, mats: {}, tex: {}
         };
         const INIT_POS = new THREE.Vector3(16, 0, 16);
@@ -2791,7 +3046,7 @@
                 if (RENDERER) return;
                 SCENE = new THREE.Scene();
                 SCENE.background = new THREE.Color(0x9aaab6);
-                SCENE.fog = new THREE.FogExp2(0x9aaab6, 0.0062);
+                SCENE.fog = new THREE.FogExp2(0x9aaab6, 0.0051);
 
                 CAMERA = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 1000);
                 RENDERER = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -2800,7 +3055,7 @@
                 RENDERER.shadowMap.enabled = true;
                 RENDERER.shadowMap.type = THREE.PCFSoftShadowMap;
                 RENDERER.toneMapping = THREE.ACESFilmicToneMapping;
-                RENDERER.toneMappingExposure = 1.0;
+                RENDERER.toneMappingExposure = 1.08;
                 RENDERER.domElement.id = 'game-canvas';
                 document.body.insertBefore(RENDERER.domElement, document.body.firstChild);
 
@@ -2830,7 +3085,7 @@
             setupTexturesAndMaterials() {
                 SCENE_OBJS.tex = {
                     grass: TEX.grass(), grassBump: TEX.grassBump(), bark: TEX.bark(),
-                    concrete: TEX.concrete(), track: TEX.track(), rock: TEX.mountainRock(),
+                    concrete: TEX.concrete(), track: TEX.track(), rock: TEX.mountainRock(), rockBump: TEX.rockBump(),
                     flag: TEX.flag(), flare: TEX.flare(), smoke: TEX.smoke(), scorch: TEX.scorch(), crate: TEX.crate(),
                     pArmor: TEX.armor('#434d3a', '#353e2f', '#525241'),
                     eArmor: TEX.armor('#523230', '#3d2524', '#634139'),
@@ -2851,10 +3106,10 @@
                     flashWhite: new THREE.MeshBasicMaterial({ color: 0xfff8e6 }),
                     flashGreen: new THREE.MeshBasicMaterial({ color: 0x4cff88 }),
                     treeTrunk: new THREE.MeshStandardMaterial({ map: SCENE_OBJS.tex.bark, bumpMap: SCENE_OBJS.tex.bark, bumpScale: 0.08, roughness: 0.96, metalness: 0.02 }),
-                    treeLeafA: new THREE.MeshStandardMaterial({ color: 0x324628, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.04, roughness: 0.9, metalness: 0.02 }),
-                    treeLeafB: new THREE.MeshStandardMaterial({ color: 0x425232, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.04, roughness: 0.88, metalness: 0.02 }),
-                    pineA: new THREE.MeshStandardMaterial({ color: 0x243829, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.04, roughness: 0.92, metalness: 0.02 }),
-                    pineB: new THREE.MeshStandardMaterial({ color: 0x304533, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.04, roughness: 0.9, metalness: 0.02 }),
+                    treeLeafA: new THREE.MeshStandardMaterial({ color: 0x29351f, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.045, roughness: 0.94, metalness: 0.0 }),
+                    treeLeafB: new THREE.MeshStandardMaterial({ color: 0x303d24, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.045, roughness: 0.93, metalness: 0.0 }),
+                    pineA: new THREE.MeshStandardMaterial({ color: 0x222e1b, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.045, roughness: 0.95, metalness: 0.0 }),
+                    pineB: new THREE.MeshStandardMaterial({ color: 0x2a3720, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.045, roughness: 0.94, metalness: 0.0 }),
                     shellMetal: new THREE.MeshStandardMaterial({ color: 0x3a3730, roughness: 0.36, metalness: 0.84 }),
                     shellBodyGeo: new THREE.CylinderGeometry(0.16, 0.18, 0.82, 10).rotateX(U.PI_HALF),
                     shellTipGeo: new THREE.ConeGeometry(0.16, 0.42, 10).rotateX(U.PI_HALF),
@@ -2871,11 +3126,11 @@
                 };
             },
             setupLights() {
-                SCENE_OBJS.hemi = new THREE.HemisphereLight(0xaabbc8, 0x363b2a, 0.56);
+                SCENE_OBJS.hemi = new THREE.HemisphereLight(0xc5d7e5, 0x3a422e, 0.72);
                 SCENE.add(SCENE_OBJS.hemi);
-                SCENE_OBJS.amb = new THREE.AmbientLight(0xd4dbe0, 0.24);
+                SCENE_OBJS.amb = new THREE.AmbientLight(0xdde7ed, 0.30);
                 SCENE.add(SCENE_OBJS.amb);
-                const dir = new THREE.DirectionalLight(0xffe9c8, 1.15);
+                const dir = new THREE.DirectionalLight(0xffedcf, 1.42);
                 dir.position.set(105, 130, 82);
                 dir.castShadow = true;
                 const shSize = STATE.isTouch ? 1024 : 2048;
@@ -2897,14 +3152,7 @@
                 ground.rotation.x = -U.PI_HALF; ground.receiveShadow = true;
                 SCENE.add(ground); SCENE_OBJS.ground = ground;
 
-                // Subtle worn dirt cross-roads
-                const roadMat = new THREE.MeshStandardMaterial({ color: 0x524838, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.09, roughness: 0.98, polygonOffset: true, polygonOffsetFactor: -1 });
-                for (let i = 0; i < 4; i++) {
-                    const road = new THREE.Mesh(new THREE.PlaneGeometry(7.2, CONFIG.map.radius * 1.92), roadMat);
-                    road.rotation.x = -U.PI_HALF; road.rotation.z = (i * Math.PI) / 4;
-                    road.position.y = 0.02; road.receiveShadow = true;
-                    SCENE.add(road);
-                }
+                // Dirt roads removed: the entire playable field now uses the natural ground texture.
 
                 // Dynamic Sky Dome Shader (Mid-Afternoon / Golden Dusk / Brighter Moonlit Night / Storm)
                 const skyMat = new THREE.ShaderMaterial({
@@ -2959,46 +3207,42 @@
                 SCENE_OBJS.moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.flare, color: 0x9ab2d4, transparent: true, opacity: 0, fog: false, blending: THREE.AdditiveBlending }));
                 SCENE_OBJS.moon.scale.set(58, 58, 1); SCENE_OBJS.moon.position.set(-165, 180, 165); SCENE.add(SCENE_OBJS.moon);
 
-                // Concrete perimeter barricade posts
-                const wallMat = new THREE.MeshStandardMaterial({ color: 0x4b4e4c, roughness: 0.94, metalness: 0.12 });
-                const postGeo = new THREE.BoxGeometry(5.6, 2.2, 1.5);
-                for (let i = 0; i < 64; i++) {
-                    const a = (i / 64) * U.PI2, rr = CONFIG.map.radius + 1.0;
-                    const p = new THREE.Mesh(postGeo, wallMat);
-                    p.position.set(Math.cos(a) * rr, 1.1, Math.sin(a) * rr);
-                    p.rotation.y = -a + U.PI_HALF;
-                    p.receiveShadow = true; p.castShadow = true;
-                    SCENE.add(p);
-                }
+                // The old circular perimeter barricades were removed to leave the outer terrain open.
 
-                // High-polygon Alpine Mountains with exact Cone Collision
-                const mMat = new THREE.MeshStandardMaterial({ map: SCENE_OBJS.tex.rock, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.25, roughness: 0.96, metalness: 0.04 });
+                // Rounded soil-covered mountain ring: broad lower slopes and softened summits.
+                const mMat = new THREE.MeshStandardMaterial({ map: SCENE_OBJS.tex.grass, bumpMap: SCENE_OBJS.tex.grassBump, bumpScale: 0.20, roughness: 0.99, metalness: 0.0 });
                 STATE.lists.mountains = [];
-                for (let i = 0; i < 36; i++) {
-                    const a = (i / 36) * U.PI2 + (Math.random() - 0.5) * 0.06;
-                    const rad = 28 + Math.random() * 24;
-                    const ht = 44 + Math.random() * 52;
-                    const dist = CONFIG.map.radius + rad * 0.72 + 12 + Math.random() * 14;
+                const hillProfile = [
+                    [0.00, 0.82], [0.06, 0.98], [0.16, 1.02], [0.28, 0.96],
+                    [0.42, 0.82], [0.58, 0.64], [0.72, 0.46], [0.83, 0.30],
+                    [0.91, 0.16], [0.96, 0.075], [0.99, 0.035], [1.00, 0.0]
+                ];
+                for (let i = 0; i < 24; i++) {
+                    const a = (i / 24) * U.PI2 + (Math.random() - 0.5) * 0.018;
+                    const rad = 46 + Math.random() * 8;
+                    const ht = 46 + Math.random() * 31;
+                    // The bases slightly overlap the map edge so the mountain ring hugs the whole arena.
+                    const dist = CONFIG.map.radius + rad * 0.78 - 4 + Math.random() * 3;
                     const mx = Math.cos(a) * dist, mz = Math.sin(a) * dist;
-                    const geo = new THREE.ConeGeometry(rad, ht, 24, 9);
+                    const points = hillProfile.map(([fy, fr]) => new THREE.Vector2(rad * fr, ht * fy));
+                    const geo = new THREE.LatheGeometry(points, 36);
                     const pos = geo.attributes.position;
                     for (let vi = 0; vi < pos.count; vi++) {
                         const vx = pos.getX(vi), vy = pos.getY(vi), vz = pos.getZ(vi);
-                        const ratio = 1 - Math.abs(vy + ht / 2) / ht;
-                        if (ratio > 0.08 && vy < ht / 2 - 2) {
-                            const n = Math.sin(vx * 0.17 + i) * Math.cos(vz * 0.19 - i * 0.7) * 3.8 + Math.sin(vy * 0.23 + vx * 0.09) * 2.2;
-                            const len = Math.hypot(vx, vz) || 1;
-                            const push = n * U.clamp(ratio, 0, 0.85);
-                            pos.setX(vi, vx + (vx / len) * push);
-                            pos.setZ(vi, vz + (vz / len) * push);
-                        }
+                        const len = Math.hypot(vx, vz) || 1;
+                        const angle = Math.atan2(vz, vx);
+                        const yf = U.clamp(vy / ht, 0, 1);
+                        const noise = (Math.sin(angle * 5 + i * 0.73) * 2.0 + Math.cos(angle * 9 - i * 0.41) * 1.05 + Math.sin(yf * 13 + angle * 4) * 0.8) * (1 - yf * 0.42);
+                        const push = noise * Math.max(0.12, 1 - yf * 0.62);
+                        pos.setX(vi, vx + (vx / len) * push);
+                        pos.setZ(vi, vz + (vz / len) * push);
                     }
                     geo.computeVertexNormals();
                     const m = new THREE.Mesh(geo, mMat);
-                    m.position.set(mx, ht / 2 - 2, mz);
+                    m.position.set(mx, -2, mz);
                     m.castShadow = true; m.receiveShadow = true;
                     SCENE.add(m);
-                    STATE.lists.mountains.push({ x: mx, z: mz, radius: rad * 0.94, height: ht, baseY: -2, mesh: m });
+                    STATE.lists.mountains.push({ x: mx, z: mz, radius: rad * 1.03, height: ht, baseY: -2, mesh: m, profile: hillProfile });
                 }
 
                 // Realistic Muted Clouds
@@ -3047,12 +3291,26 @@
                 SCENE_OBJS.rainLines.frustumCulled = false;
                 SCENE.add(SCENE_OBJS.rainLines);
 
+                SCENE_OBJS.thunderGlow = new THREE.Mesh(
+                    new THREE.BufferGeometry(),
+                    new THREE.MeshBasicMaterial({ color: 0x4f9fff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+                );
+                SCENE_OBJS.thunderGlow.visible = false;
+                SCENE.add(SCENE_OBJS.thunderGlow);
                 SCENE_OBJS.thunderBolt = new THREE.Line(
                     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 100, 0)]),
-                    new THREE.LineBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0, fog: false })
+                    new THREE.LineBasicMaterial({ color: 0xf3f9ff, transparent: true, opacity: 0, fog: false, blending: THREE.AdditiveBlending, depthWrite: false })
                 );
                 SCENE_OBJS.thunderBolt.visible = false;
                 SCENE.add(SCENE_OBJS.thunderBolt);
+                SCENE_OBJS.thunderBranches = new THREE.LineSegments(
+                    new THREE.BufferGeometry(),
+                    new THREE.LineBasicMaterial({ color: 0xb9ddff, transparent: true, opacity: 0, fog: false, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                SCENE_OBJS.thunderBranches.visible = false;
+                SCENE.add(SCENE_OBJS.thunderBranches);
+                SCENE_OBJS.thunderLight = new THREE.PointLight(0xb9dcff, 0, 210, 1.7);
+                SCENE.add(SCENE_OBJS.thunderLight);
 
                 SCENE_OBJS.laser = this.createLaser(0xff2244);
                 SCENE_OBJS.eLaser = this.createLaser(0xffaa00);
@@ -3092,7 +3350,7 @@
                 const oakLeafGeos = [makeOakLeafGeo(1.1), makeOakLeafGeo(3.7)];
 
                 // Trees with exact trunk + ALL foliage volume collisions & per-tree smooth transparency
-                const treeCount = 40;
+                const treeCount = 46;
                 for (let i = 0; i < treeCount; i++) {
                     const isPine = Math.random() > 0.44;
                     const h = isPine ? (8.8 + Math.random() * 6.0) : (6.8 + Math.random() * 5.2);
@@ -3129,7 +3387,7 @@
                     const leaves = [];
                     const leafVolumes = [];
                     if (isPine) {
-                        const tiers = 5;
+                        const tiers = 6;
                         for (let t = 0; t < tiers; t++) {
                             const frac = t / (tiers - 1);
                             const tRad = r * (1.05 - frac * 0.62);
@@ -3140,14 +3398,14 @@
                             leafVolumes.push({ kind: 'cone', r: tRad * 0.96, h: tHt, baseY: ty - tHt / 2 });
                         }
                     } else {
-                        for (let b = 0; b < 3; b++) {
-                            const ba = (b / 3) * U.PI2 + Math.random() * 0.5;
+                        for (let b = 0; b < 4; b++) {
+                            const ba = (b / 4) * U.PI2 + Math.random() * 0.5;
                             trunkMeshes.push(this.addMesh(new THREE.CylinderGeometry(trunkR * 0.24, trunkR * 0.42, h * 0.38, 8), trunkMat, [Math.cos(ba) * r * 0.22, h * 0.62, Math.sin(ba) * r * 0.22], [Math.sin(ba) * 0.55, 0, -Math.cos(ba) * 0.55], null, grp));
                         }
                         const mainL = this.addMesh(oakLeafGeos[0], leafMatA, [0, h * 0.88, 0], [Math.random(), Math.random() * 3, 0], [r * 0.92, r * 0.72, r * 0.92], grp);
                         leaves.push(mainL);
                         leafVolumes.push({ kind: 'sphere', ox: 0, oz: 0, cy: h * 0.88, r: r * 0.86 });
-                        for (let j = 0; j < 6; j++) {
+                        for (let j = 0; j < 8; j++) {
                             const la = (j / 6) * U.PI2 + Math.random() * 0.35;
                             const lx = Math.cos(la) * r * 0.52, ly = h * (0.68 + Math.random() * 0.14), lz = Math.sin(la) * r * 0.52;
                             const sub = this.addMesh(oakLeafGeos[j % 2], j % 2 === 0 ? leafMatB : leafMatA, [lx, ly, lz], [Math.random(), Math.random(), 0], [r * 0.58, r * 0.52, r * 0.58], grp);
@@ -3169,27 +3427,11 @@
                     });
                 }
 
-                // Detailed Military Base (Helipad + Sandbags + Tactical Banner + Destructible Radar)
+                // Detailed Military Base (Helipad + Tactical Banner + Destructible Radar)
                 const base = new THREE.Group();
                 SCENE_OBJS.base = base;
                 const pad = this.addMesh(new THREE.CylinderGeometry(11.6, 12.2, 0.25, 36), new THREE.MeshStandardMaterial({ map: SCENE_OBJS.tex.concrete, roughness: 0.9, metalness: 0.08 }), [0, 0.12, 0], null, null, base, null, false, true);
                 pad.receiveShadow = true;
-
-                // Sandbag bunkers
-                const bagMat = new THREE.MeshStandardMaterial({ color: 0x766c54, roughness: 0.98 });
-                for (let b = 0; b < 4; b++) {
-                    const ang = b * U.PI_HALF + Math.PI / 4;
-                    const bx = Math.cos(ang) * 10.6, bz = Math.sin(ang) * 10.6;
-                    for (let row = 0; row < 2; row++) {
-                        for (let s = -1; s <= 1; s++) {
-                            const bag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.85), bagMat);
-                            bag.position.set(bx - Math.sin(ang) * s * 1.42, 0.35 + row * 0.6, bz + Math.cos(ang) * s * 1.42);
-                            bag.rotation.y = -ang + U.PI_HALF;
-                            bag.castShadow = true; bag.receiveShadow = true;
-                            base.add(bag);
-                        }
-                    }
-                }
 
                 // Pedestal & Flagpole
                 this.addMesh(new THREE.CylinderGeometry(1.35, 1.75, 1.0, 12), SCENE_OBJS.mats.darkMetal, [0, 0.5, 0], null, null, base);
@@ -3216,9 +3458,15 @@
                 this.addMesh(new THREE.CylinderGeometry(0.45, 0.82, 5.2, 8), SCENE_OBJS.mats.darkMetal, [0, 2.6, 0], null, null, radarUpper);
                 const dish = new THREE.Group();
                 dish.position.set(0, 5.4, 0);
-                this.addMesh(new THREE.BoxGeometry(2.8, 0.35, 0.35), SCENE_OBJS.mats.darkMetal, [0, 0, 0], null, null, dish);
-                this.addMesh(new THREE.BoxGeometry(0.25, 1.0, 0.2), new THREE.MeshStandardMaterial({ color: 0x8a95a0, metalness: 0.7 }), [-1.35, 0.3, 0], null, null, dish);
-                this.addMesh(new THREE.BoxGeometry(0.25, 1.0, 0.2), new THREE.MeshStandardMaterial({ color: 0x8a95a0, metalness: 0.7 }), [1.35, 0.3, 0], null, null, dish);
+                const reflectorMat = new THREE.MeshStandardMaterial({ color: 0x88968c, metalness: 0.78, roughness: 0.34, side: THREE.DoubleSide });
+                const reflector = new THREE.Mesh(new THREE.SphereGeometry(1.48, 28, 18, 0, U.PI2, 0, Math.PI * 0.56), reflectorMat);
+                reflector.rotation.x = -U.PI_HALF; reflector.scale.set(1.0, 1.0, 0.34); reflector.position.z = 0.08;
+                reflector.castShadow = true; reflector.receiveShadow = true; dish.add(reflector);
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(1.47, 0.075, 8, 32), SCENE_OBJS.mats.darkMetal);
+                rim.rotation.x = U.PI_HALF; rim.scale.set(1, 1, 0.34); rim.position.z = 0.08; dish.add(rim);
+                this.addMesh(new THREE.BoxGeometry(2.65, 0.24, 0.28), SCENE_OBJS.mats.darkMetal, [0, 0, -0.05], null, null, dish);
+                this.addMesh(new THREE.CylinderGeometry(0.055, 0.075, 1.25, 8), SCENE_OBJS.mats.darkMetal, [0, 0.48, 0.72], [0.62, 0, 0], null, dish);
+                this.addMesh(new THREE.SphereGeometry(0.19, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc1c9c2, metalness: 0.85, roughness: 0.28 }), [0, 0.85, 1.15], null, null, dish);
                 radarUpper.add(dish);
                 tower.add(radarUpper);
 
@@ -3272,7 +3520,7 @@
                 this.addMesh(new THREE.BoxGeometry(0.46, 0.46, 0.72), SCENE_OBJS.mats.darkMetal, [1.2, 1.25, -2.9], null, null, mGrp);
 
                 // Small chassis front headlight bulbs (no central light!)
-                const hlMat = new THREE.MeshBasicMaterial({ color: isPlayer ? 0xffeeb0 : 0xff4b38 });
+                const hlMat = new THREE.MeshBasicMaterial({ color: 0xffeeb0 });
                 const hlL = this.addMesh(new THREE.BoxGeometry(0.38, 0.22, 0.14), hlMat, [-1.42, 1.28, 2.86], null, null, mGrp, null, false);
                 const hlR = this.addMesh(new THREE.BoxGeometry(0.38, 0.22, 0.14), hlMat, [1.42, 1.28, 2.86], null, null, mGrp, null, false);
                 hlL.userData.isHeadlight = hlR.userData.isHeadlight = true;
@@ -3344,6 +3592,37 @@
                 grp.userData.hl = [hlL, hlR];
                 return grp;
             },
+            createMortar() {
+                const grp = new THREE.Group();
+                const model = new THREE.Group(); model.name = 'model'; grp.add(model);
+                const armor = new THREE.MeshStandardMaterial({ color: 0x4a5142, roughness: 0.86, metalness: 0.25 });
+                const dark = new THREE.MeshStandardMaterial({ color: 0x202522, roughness: 0.58, metalness: 0.62 });
+                const barrelMat = new THREE.MeshStandardMaterial({ color: 0x343a34, roughness: 0.48, metalness: 0.72 });
+                const glow = new THREE.MeshBasicMaterial({ color: 0xff8b48 });
+                this.addMesh(new THREE.BoxGeometry(4.25, 0.58, 5.1), armor, [0, 0.48, 0], null, null, model);
+                this.addMesh(new THREE.BoxGeometry(4.55, 0.26, 4.9), dark, [0, 0.22, 0], null, null, model);
+                for (const x of [-2.05, 2.05]) {
+                    this.addMesh(new THREE.BoxGeometry(0.46, 0.78, 4.9), dark, [x, 0.52, 0], null, null, model);
+                    for (let z = -1.75; z <= 1.76; z += 1.15) {
+                        this.addMesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10), armor, [x, 0.38, z], [U.PI_HALF, 0, 0], null, model);
+                    }
+                }
+                const pivot = new THREE.Group(); pivot.position.set(0, 0.88, 0); model.add(pivot);
+                this.addMesh(new THREE.CylinderGeometry(1.45, 1.62, 0.32, 12), dark, [0, 0.02, 0], null, null, pivot);
+                this.addMesh(new THREE.BoxGeometry(0.48, 1.35, 0.58), armor, [0, 0.62, -0.45], [0.12, 0, 0], null, pivot);
+                const tube = new THREE.Group(); tube.rotation.x = -0.9; pivot.add(tube);
+                this.addMesh(new THREE.CylinderGeometry(0.34, 0.43, 4.4, 14).rotateX(U.PI_HALF), barrelMat, [0, 0, 1.75], null, null, tube);
+                this.addMesh(new THREE.CylinderGeometry(0.52, 0.52, 0.42, 14).rotateX(U.PI_HALF), dark, [0, 0, 3.55], null, null, tube);
+                this.addMesh(new THREE.CylinderGeometry(0.30, 0.30, 0.12, 12).rotateX(U.PI_HALF), glow, [0, 0, 3.78], null, null, tube, null, false);
+                const muzzle = new THREE.Object3D(); muzzle.position.z = 3.92; tube.add(muzzle);
+                const bipod = new THREE.Group(); bipod.position.set(0, 0.1, 0.2); pivot.add(bipod);
+                for (const x of [-1.05, 1.05]) this.addMesh(new THREE.CylinderGeometry(0.10, 0.13, 2.1, 8), dark, [x, -0.36, 0.45], [0.55, 0, x > 0 ? -0.16 : 0.16], null, bipod);
+                const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(4.35, 2.7, 5.15), new THREE.MeshBasicMaterial({ visible: false }));
+                hitMesh.position.y = 1.25; grp.add(hitMesh);
+                grp.userData.baseCol = { hw: 2.22, hl: 2.63, h: 2.7, r: 2.85 };
+                grp.userData.turret = pivot; grp.userData.mortarTube = tube; grp.userData.mortarMuzzle = muzzle; grp.userData.hitMesh = hitMesh;
+                return grp;
+            },
             createDrone() {
                 const grp = new THREE.Group();
                 const mGrp = new THREE.Group(); mGrp.name = 'model'; grp.add(mGrp);
@@ -3397,7 +3676,41 @@
                 SCENE_OBJS.cannon = tk.userData.cannon;
                 SCENE_OBJS.barrel = tk.userData.barrel;
                 SCENE_OBJS.tip = tk.userData.tip;
+                SCENE_OBJS.regularTurret = tk.userData.turret;
+                SCENE_OBJS.regularCannon = tk.userData.cannon;
+                SCENE_OBJS.regularBarrel = tk.userData.barrel;
+                SCENE_OBJS.regularTip = tk.userData.tip;
                 SCENE_OBJS.shieldBubble = tk.userData.shieldBubble;
+
+                // Alternate laser turret: angular low-profile armored housing with twin energy emitters.
+                const laserTurret = new THREE.Group();
+                laserTurret.name = 'laser-turret';
+                laserTurret.position.copy(SCENE_OBJS.regularTurret.position);
+                laserTurret.visible = false;
+                tk.getObjectByName('model').add(laserTurret);
+                const laserArmor = new THREE.MeshStandardMaterial({ color: 0x26343d, roughness: 0.36, metalness: 0.72, emissive: 0x123747, emissiveIntensity: 0.32 });
+                const laserDark = new THREE.MeshStandardMaterial({ color: 0x111a20, roughness: 0.28, metalness: 0.84 });
+                const laserGlow = new THREE.MeshStandardMaterial({ color: 0x64ddff, roughness: 0.22, metalness: 0.18, emissive: 0x1a9ed1, emissiveIntensity: 1.55 });
+                this.addMesh(new THREE.BoxGeometry(3.05, 0.72, 3.55), laserArmor, [0, 0.43, -0.05], null, null, laserTurret);
+                this.addMesh(new THREE.BoxGeometry(2.55, 0.28, 1.2), laserDark, [0, 0.9, 0.82], null, null, laserTurret);
+                this.addMesh(new THREE.BoxGeometry(2.25, 0.42, 1.0), laserArmor, [0, 0.72, -1.3], null, null, laserTurret);
+                for (const x of [-0.82, 0.82]) {
+                    this.addMesh(new THREE.CylinderGeometry(0.38, 0.46, 0.24, 12), laserDark, [x, 1.02, 0.08], null, null, laserTurret);
+                }
+                const laserCannon = new THREE.Group();
+                laserCannon.position.set(0, 0.64, 1.0);
+                laserTurret.add(laserCannon);
+                const laserBarrel = new THREE.Group();
+                laserBarrel.name = 'laser-barrel';
+                this.addMesh(new THREE.CylinderGeometry(0.3, 0.38, 3.7, 16).rotateX(U.PI_HALF), laserArmor, [0, 0, 1.75], null, null, laserBarrel);
+                this.addMesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 16).rotateX(U.PI_HALF), laserDark, [0, 0, 3.35], null, null, laserBarrel);
+                this.addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 16).rotateX(U.PI_HALF), laserGlow, [0, 0, 3.56], null, null, laserBarrel, null, false);
+                const laserTip = new THREE.Object3D(); laserTip.name = 'laser-tip'; laserTip.position.z = 3.78; laserBarrel.add(laserTip);
+                laserCannon.add(laserBarrel);
+                SCENE_OBJS.laserTurret = laserTurret;
+                SCENE_OBJS.laserCannon = laserCannon;
+                SCENE_OBJS.laserBarrel = laserBarrel;
+                SCENE_OBJS.laserTip = laserTip;
 
                 // Converging charge orb attached to cannon tip
                 const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.flare, color: 0xffe066, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -3410,9 +3723,27 @@
                 sl.position.set(0, 1.05, 1.6);
                 const slTarget = new THREE.Object3D(); slTarget.position.set(0, -2.0, 26);
                 SCENE_OBJS.turret.add(slTarget);
+                SCENE_OBJS.searchLightTarget = slTarget;
                 sl.target = slTarget;
                 SCENE_OBJS.turret.add(sl);
                 SCENE_OBJS.searchLight = sl;
+            },
+            setLaserTurret(enabled) {
+                enabled = !!enabled && !!SCENE_OBJS.laserTurret;
+                if (SCENE_OBJS.laserTurretActive === enabled) return;
+                const oldTurret = SCENE_OBJS.laserTurretActive ? SCENE_OBJS.laserTurret : SCENE_OBJS.regularTurret;
+                const newTurret = enabled ? SCENE_OBJS.laserTurret : SCENE_OBJS.regularTurret;
+                if (oldTurret && SCENE_OBJS.searchLight) oldTurret.remove(SCENE_OBJS.searchLight);
+                if (oldTurret && SCENE_OBJS.searchLightTarget) oldTurret.remove(SCENE_OBJS.searchLightTarget);
+                if (SCENE_OBJS.regularTurret) SCENE_OBJS.regularTurret.visible = !enabled;
+                if (SCENE_OBJS.laserTurret) SCENE_OBJS.laserTurret.visible = enabled;
+                if (newTurret && SCENE_OBJS.searchLightTarget) newTurret.add(SCENE_OBJS.searchLightTarget);
+                if (newTurret && SCENE_OBJS.searchLight) newTurret.add(SCENE_OBJS.searchLight);
+                SCENE_OBJS.turret = newTurret;
+                SCENE_OBJS.cannon = enabled ? SCENE_OBJS.laserCannon : SCENE_OBJS.regularCannon;
+                SCENE_OBJS.barrel = enabled ? SCENE_OBJS.laserBarrel : SCENE_OBJS.regularBarrel;
+                SCENE_OBJS.tip = enabled ? SCENE_OBJS.laserTip : SCENE_OBJS.regularTip;
+                SCENE_OBJS.laserTurretActive = enabled;
             },
             createLaser(col) {
                 const g = new THREE.Group();
@@ -3521,33 +3852,62 @@
                 env.night = U.lerp(env.night, env.target, Math.min(1, dt * 0.72));
                 env.rain = U.lerp(env.rain, env.rainTarget, Math.min(1, dt * 0.6));
 
-                // Random lightning bolts during rain
+                // Random, branching high-energy lightning during storms.
                 if (env.rain > 0.35 && STATE.status !== 'start') {
                     env.lightningTimer -= dt;
                     if (env.lightningTimer <= 0) {
-                        env.lightningTimer = 4.2 + Math.random() * 6.5;
-                        env.flash = 1.0;
-                        const ang = Math.random() * U.PI2, dist = 120 + Math.random() * 90;
+                        env.lightningTimer = 3.8 + Math.random() * 5.6;
+                        env.flash = 1.18;
+                        const ang = Math.random() * U.PI2, dist = 88 + Math.random() * 72;
                         const bx = Math.cos(ang) * dist, bz = Math.sin(ang) * dist;
                         const pts = [];
-                        for (let s = 0; s <= 12; s++) {
-                            const frac = s / 12;
-                            const jitter = (s === 0 || s === 12) ? 0 : 9.5;
-                            pts.push(new THREE.Vector3(bx + (Math.random() - 0.5) * jitter, 130 * (1 - frac), bz + (Math.random() - 0.5) * jitter));
+                        for (let s = 0; s <= 18; s++) {
+                            const frac = s / 18;
+                            const jitter = (s === 0 || s === 18) ? 0 : 7.5 + Math.random() * 4.5;
+                            pts.push(new THREE.Vector3(bx + (Math.random() - 0.5) * jitter, 142 * (1 - frac), bz + (Math.random() - 0.5) * jitter));
                         }
+                        const mainCurve = new THREE.CatmullRomCurve3(pts);
+                        SCENE_OBJS.thunderGlow.geometry.dispose();
+                        SCENE_OBJS.thunderGlow.geometry = new THREE.TubeGeometry(mainCurve, 90, 0.62, 7, false);
+                        SCENE_OBJS.thunderGlow.visible = true;
                         SCENE_OBJS.thunderBolt.geometry.dispose();
                         SCENE_OBJS.thunderBolt.geometry = new THREE.BufferGeometry().setFromPoints(pts);
                         SCENE_OBJS.thunderBolt.visible = true;
+
+                        const branchPts = [];
+                        for (let b = 0; b < 7; b++) {
+                            const idx = 3 + Math.floor(Math.random() * 13);
+                            const start = pts[idx];
+                            const sign = Math.random() < 0.5 ? -1 : 1;
+                            const reach = 9 + Math.random() * 19;
+                            const drop = 8 + Math.random() * 22;
+                            const mid = new THREE.Vector3(start.x + sign * reach * 0.52, start.y - drop * 0.48, start.z + (Math.random() - 0.5) * reach * 0.45);
+                            const end = new THREE.Vector3(start.x + sign * reach, start.y - drop, start.z + (Math.random() - 0.5) * reach * 0.8);
+                            branchPts.push(start.clone(), mid, mid.clone(), end);
+                        }
+                        SCENE_OBJS.thunderBranches.geometry.dispose();
+                        SCENE_OBJS.thunderBranches.geometry = new THREE.BufferGeometry().setFromPoints(branchPts);
+                        SCENE_OBJS.thunderBranches.visible = true;
+                        SCENE_OBJS.thunderLight.position.copy(pts[pts.length - 3]);
                         AUDIO.synthThunder();
                     }
                 }
                 if (env.flash > 0) {
-                    env.flash = Math.max(0, env.flash - dt * 4.5);
-                    if (SCENE_OBJS.thunderBolt) {
-                        SCENE_OBJS.thunderBolt.material.opacity = env.flash;
-                        if (env.flash <= 0.02) SCENE_OBJS.thunderBolt.visible = false;
-                    }
+                    env.flash = Math.max(0, env.flash - dt * 4.0);
                 }
+                if (SCENE_OBJS.thunderBolt) {
+                    SCENE_OBJS.thunderBolt.material.opacity = Math.min(1, env.flash * 1.05);
+                    SCENE_OBJS.thunderBolt.visible = env.flash > 0.02;
+                }
+                if (SCENE_OBJS.thunderGlow) {
+                    SCENE_OBJS.thunderGlow.material.opacity = Math.min(0.72, env.flash * 0.62);
+                    SCENE_OBJS.thunderGlow.visible = env.flash > 0.02;
+                }
+                if (SCENE_OBJS.thunderBranches) {
+                    SCENE_OBJS.thunderBranches.material.opacity = Math.min(0.95, env.flash * 0.82);
+                    SCENE_OBJS.thunderBranches.visible = env.flash > 0.02;
+                }
+                if (SCENE_OBJS.thunderLight) SCENE_OBJS.thunderLight.intensity = env.flash * 22.0;
 
                 const n = env.night, r = env.rain, fl = env.flash;
                 SCENE_OBJS.skyMat.uniforms.uNight.value = n;
@@ -3569,7 +3929,7 @@
                     .lerp(new THREE.Color(0x4a5058), r * 0.72 * (1 - n * 0.45))
                     .lerp(new THREE.Color(0xb8c8e0), fl * 0.45);
                 SCENE.fog.color.copy(fogCol);
-                SCENE.fog.density = 0.0056 + r * 0.0034 + n * 0.0028;
+                SCENE.fog.density = 0.0049 + r * 0.0030 + n * 0.0025;
                 SCENE.background.copy(fogCol);
 
                 // Balanced Mid-Afternoon / Dusk / Brighter Moonlit Night Lighting
@@ -3578,14 +3938,21 @@
                     .lerp(new THREE.Color(0x7c96c2), Math.max(0, (n - 0.28) / 0.72))
                     .lerp(new THREE.Color(0x7e8792), r * 0.58);
                 SCENE_OBJS.dir.color.copy(sunCol).lerp(new THREE.Color(0xffffff), fl * 0.6);
-                SCENE_OBJS.dir.intensity = Math.max(0.42, 1.18 - r * 0.34 - n * 0.62) + fl * 1.35;
-                SCENE_OBJS.hemi.intensity = Math.max(0.28, 0.58 - r * 0.12 - n * 0.24) + fl * 0.50;
-                SCENE_OBJS.amb.intensity = Math.max(0.20, 0.26 - n * 0.08) + fl * 0.25;
-                RENDERER.toneMappingExposure = 1.0 - n * 0.04 - r * 0.04;
+                SCENE_OBJS.dir.intensity = Math.max(0.50, 1.42 - r * 0.30 - n * 0.58) + fl * 1.45;
+                SCENE_OBJS.hemi.intensity = Math.max(0.36, 0.76 - r * 0.10 - n * 0.22) + fl * 0.52;
+                SCENE_OBJS.amb.intensity = Math.max(0.24, 0.32 - n * 0.07) + fl * 0.26;
+                RENDERER.toneMappingExposure = 1.08 - n * 0.035 - r * 0.025;
 
                 // Turret directional ground headlight (active during dusk/night/rain)
                 if (SCENE_OBJS.searchLight) {
                     SCENE_OBJS.searchLight.intensity = Math.max(0, (n - 0.22) * 11.5 + r * 2.0);
+                }
+                // Enemy headlights activate in night phases and follow each tank's independently moving turret.
+                if (STATE.lists.enemies) {
+                    STATE.lists.enemies.forEach(enemy => {
+                        const lamp = enemy.userData && enemy.userData.enemySearchLight;
+                        if (lamp) lamp.intensity = enemy.userData.isDead ? 0 : Math.max(0, (n - 0.22) * 5.75);
+                    });
                 }
 
                 if (SCENE_OBJS.sun) {
@@ -3984,6 +4351,8 @@
                 ENGINE.init();
                 AUDIO.stopIntro();
                 STATE.phase = 1;
+                STATE.mortarIntro = null;
+                STATE.mortarIntroShown = false;
                 STATE.phaseStartTime = CONFIG.game.initTime;
                 STATE.time = STATE.phaseStartTime; STATE.timeAcc = 0;
                 PLAYER.life = PLAYER.maxLife; PLAYER.phaseStartLife = PLAYER.life;
@@ -4006,7 +4375,7 @@
                 const rainChk = document.getElementById('dbg-rain'); if (rainChk) rainChk.checked = false;
 
                 this.resetEntities();
-                STATE.pData = { total: 0, spawned: 0, defeated: 0, max: 99, queue: [], spawnTimer: 0, prepTimer: 0, prepActive: false };
+                STATE.pData = { total: 0, spawned: 0, defeated: 0, enemyTotal: 0, enemyDefeated: 0, max: 99, queue: [], spawnTimer: 0, prepTimer: 0, prepActive: false, mortarCount: 0, mortarAttackTimer: 30, mortarWarned: false, mortarNextId: 0 };
                 if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
                 ENGINE.rebuildWorld(true);
 
@@ -4084,7 +4453,10 @@
                 this.resetEntities();
                 ENGINE.rebuildWorld(false);
 
-                d.total = p.c + p.k + p.b + p.f; d.spawned = d.defeated = 0; d.max = p.max; d.spawnTimer = 0; d.queue = [];
+                d.mortarCount = p.m || 0;
+                d.enemyTotal = p.c + p.k + p.b + p.f; d.enemyDefeated = 0;
+                d.total = d.enemyTotal + d.mortarCount; d.spawned = d.defeated = 0;
+                d.max = p.max; d.spawnTimer = 0; d.queue = []; d.mortarAttackTimer = 30; d.mortarWarned = false; d.mortarNextId = 0;
                 d.prepTimer = CONFIG.tank.prepTime; d.prepActive = true;
                 if (UI.els.prepBanner) {
                     UI.els.prepBanner.style.display = 'flex';
@@ -4117,10 +4489,19 @@
                     }
                 }
 
-                // Enemies wait for the 10-second offensive countdown before spawning!
-                UI.msg('Ofensiva inimiga se aproximando!', 4200, '#ebd8a6');
+                // Mortars are already deployed during the 10-second preparation window.
+                const shouldShowMortarIntro = d.mortarCount > 0 && !STATE.mortarIntroShown;
+                if (d.mortarCount > 0) {
+                    this.spawnMortars(d.mortarCount);
+                    if (!shouldShowMortarIntro) {
+                        const mortarNotice = d.mortarCount === 1 ? '1 morteiro detectado!' : `${d.mortarCount} morteiros detectados!`;
+                        UI.msg(mortarNotice, 3000, '#ff9b62');
+                    }
+                }
+                // Regular enemy tanks wait for the 10-second offensive countdown before spawning.
                 if (isRain) UI.msg('Tempestade em curso!', 2800, '#b8c8d8');
                 this.resume();
+                if (shouldShowMortarIntro) this.beginMortarIntro();
                 AUDIO.playBGM();
             },
             resetEntities() {
@@ -4128,12 +4509,12 @@
                 PLAYER.ammo = PLAYER.maxAmmo; PLAYER.damageSmokeTimer = 0;
                 PLAYER.baseHp = PLAYER.phaseStartBaseHp; PLAYER.maxBaseHp = PLAYER.phaseStartMaxBaseHp;
                 PLAYER.maxRadarHp = PLAYER.maxBaseHp / 2; PLAYER.radarHp = PLAYER.maxRadarHp; PLAYER.radarAlive = true;
-                PLAYER.buffs.shield = 0; PLAYER.buffs.laser = 0; PLAYER.fireTimer = 0; PLAYER.invulnTimer = 0; PLAYER.speed = 0; PLAYER.barrelRecoil = 0;
+                PLAYER.buffs.shield = 0; PLAYER.buffs.laser = 0; ENGINE.setLaserTurret(false); PLAYER.fireTimer = 0; PLAYER.invulnTimer = 0; PLAYER.speed = 0; PLAYER.barrelRecoil = 0;
                 PLAYER.isHoldingFire = false; PLAYER.chargeTime = 0;
                 if (SCENE_OBJS.chargeOrb) SCENE_OBJS.chargeOrb.visible = false;
                 if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
                 if (UI.els.radarWrap) UI.els.radarWrap.style.display = '';
-                STATE.qte.active = false; STATE.qte.target = null; STATE.cin = null; STATE.shake = 0; STATE.dmgVignette = 0;
+                STATE.qte.active = false; STATE.qte.target = null; STATE.cin = null; STATE.mortarIntro = null; STATE.shake = 0; STATE.dmgVignette = 0;
                 if (STATE.bomber) {
                     if (STATE.bomber.mesh) SCENE.remove(STATE.bomber.mesh);
                     if (STATE.bomber.flashLight) SCENE.remove(STATE.bomber.flashLight);
@@ -4143,7 +4524,7 @@
                 }
 
                 const clearArr = arr => arr.forEach(x => { if (x) SCENE.remove(x.mesh || x.grp || x.m || x); });
-                clearArr(STATE.lists.enemies); clearArr(STATE.lists.proj); clearArr(STATE.lists.eProj);
+                clearArr(STATE.lists.enemies); clearArr(STATE.lists.wrecks); clearArr(STATE.lists.proj); clearArr(STATE.lists.eProj); clearArr(STATE.lists.mortarShells || []);
                 clearArr(STATE.lists.drops); clearArr(STATE.lists.mines); clearArr(STATE.lists.parts);
                 clearArr(STATE.lists.fireballs); clearArr(STATE.lists.smoke); clearArr(STATE.lists.debris);
                 clearArr(STATE.lists.rings); clearArr(STATE.lists.empDomes); clearArr(STATE.lists.scorch); clearArr(STATE.lists.statues);
@@ -4153,7 +4534,7 @@
                 STATE.lists.floaters.forEach(f => f.el.remove());
                 STATE.lists.temp.forEach(t => { if (t.obj) SCENE.remove(t.obj); });
                 STATE.lists = {
-                    enemies: [], proj: [], eProj: [], mines: [], drops: [], obs: [], mountains: STATE.lists.mountains,
+                    enemies: [], wrecks: [], proj: [], eProj: [], mortarShells: [], mines: [], drops: [], obs: [], mountains: STATE.lists.mountains,
                     parts: [], fireballs: [], smoke: [], debris: [], rings: [], empDomes: [], scorch: [],
                     healFx: [], interacts: [], statues: [], temp: [], flash: [], floaters: []
                 };
@@ -4246,6 +4627,16 @@
                 const isBoss = type === 'boss', isFB = type === 'finalBoss';
                 const mat = isFB ? SCENE_OBJS.mats.finalBoss : (isBoss ? SCENE_OBJS.mats.boss : SCENE_OBJS.mats.enemy);
                 const e = ENGINE.createTank(mat, false, isBoss || isFB);
+                // Same warm directional searchlight used by the player, attached to each enemy turret.
+                const enemyLight = new THREE.SpotLight(0xfff1c4, 0, 82, Math.PI / 4.4, 0.52, 1.08);
+                enemyLight.position.set(0, 1.05, 1.6);
+                const enemyLightTarget = new THREE.Object3D();
+                enemyLightTarget.position.set(0, -2.0, 26);
+                enemyLight.target = enemyLightTarget;
+                e.userData.turret.add(enemyLightTarget);
+                e.userData.turret.add(enemyLight);
+                e.userData.enemySearchLight = enemyLight;
+                e.userData.enemySearchLightTarget = enemyLightTarget;
                 if (isFB) e.scale.setScalar(1.42);
                 if (isBoss || isFB) {
                     const hbg = new THREE.Group(); hbg.position.y = isFB ? 4.4 : 4.2;
@@ -4275,7 +4666,8 @@
                         tx = Math.cos(a) * dist; tz = Math.sin(a) * dist;
                         ok = isKami || (
                             !STATE.lists.obs.some(o => Math.hypot(tx - o.x, tz - o.z) < 8 + eCol.r) &&
-                            !STATE.lists.mountains.some(m => Math.hypot(tx - m.x, tz - m.z) < m.radius + eCol.r + 6)
+                            !STATE.lists.mountains.some(m => Math.hypot(tx - m.x, tz - m.z) < m.radius + eCol.r + 6) &&
+                            !STATE.lists.wrecks.some(w => Math.hypot(tx - w.position.x, tz - w.position.z) < 8 + eCol.r)
                         );
                     }
                 }
@@ -4301,6 +4693,163 @@
                 SCENE.add(e); STATE.lists.enemies.push(e);
                 if (!forcedType) d.spawned++;
             },
+            beginMortarIntro() {
+                const mortar = this.chooseMortarIntroUnit();
+                if (!mortar) return false;
+
+                // Begin from the normal gameplay camera, then move to a clear view of the mortar with the base behind it.
+                this.updateCam(1);
+                const radial = new THREE.Vector3(mortar.position.x, 0, mortar.position.z).normalize();
+                const fromPos = CAMERA.position.clone();
+                const fromTarget = SCENE_OBJS.tank.position.clone().add(new THREE.Vector3(0, 2.35, 0));
+                const toPos = mortar.position.clone().addScaledVector(radial, 25);
+                toPos.y = 23;
+                const toTarget = new THREE.Vector3(radial.x * 58, 1.0, radial.z * 58);
+                STATE.mortarIntro = {
+                    timer: 0, duration: 5.2,
+                    fromPos, fromTarget, toPos, toTarget,
+                    restoreAngle: STATE.camAngle
+                };
+                STATE.mortarIntroShown = true;
+                STATE.status = 'mortarIntro';
+                if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'none';
+                UI.msg('Os inimigos instalaram morteiros, destrua-os imediatamente!', 5400, '#ffad75');
+                return true;
+            },
+            chooseMortarIntroUnit() {
+                const mortars = STATE.lists.enemies.filter(e => e.userData.type === 'mortar' && !e.userData.isDead);
+                if (!mortars.length) return null;
+                const ringRadius = CONFIG.map.radius * 0.5;
+                const trees = STATE.lists.obs.filter(o => o.isTree);
+                const clearLine = (ax, az, bx, bz, clearance = 2.0) => {
+                    const dx = bx - ax, dz = bz - az;
+                    const len2 = dx * dx + dz * dz;
+                    for (const tree of trees) {
+                        const t = len2 > 1e-6 ? U.clamp(((tree.x - ax) * dx + (tree.z - az) * dz) / len2, 0, 1) : 0;
+                        const px = ax + dx * t, pz = az + dz * t;
+                        if (Math.hypot(tree.x - px, tree.z - pz) < (tree.canopyR || tree.radius || 5) + clearance) return false;
+                    }
+                    return true;
+                };
+                // Test a full ring of candidate angles so neither the mortar-to-base corridor nor the camera-to-mortar view crosses a tree.
+                for (const mortar of mortars) {
+                    const startAngle = Math.atan2(mortar.position.z, mortar.position.x);
+                    for (let step = 0; step < 180; step++) {
+                        const angle = startAngle + step * (U.PI2 / 180);
+                        const tx = Math.cos(angle) * ringRadius;
+                        const tz = Math.sin(angle) * ringRadius;
+                        const hasTreeClearance = trees.every(o => Math.hypot(tx - o.x, tz - o.z) > Math.max(18, (o.canopyR || 0) + 7));
+                        const hasMineClearance = STATE.lists.mines.every(mn => Math.hypot(tx - mn.mesh.position.x, tz - mn.mesh.position.z) > 19);
+                        const hasUnitClearance = mortars.every(other => other === mortar || Math.hypot(tx - other.position.x, tz - other.position.z) > 18);
+                        const cameraX = tx + Math.cos(angle) * 25;
+                        const cameraZ = tz + Math.sin(angle) * 25;
+                        if (!hasTreeClearance || !hasMineClearance || !hasUnitClearance) continue;
+                        if (!clearLine(tx, tz, 0, 0, 2.0)) continue;
+                        if (!clearLine(cameraX, cameraZ, tx, tz, 1.5)) continue;
+                        mortar.position.set(tx, 0, tz);
+                        mortar.rotation.y = Math.atan2(-tx, -tz);
+                        mortar.updateMatrixWorld(true);
+                        return mortar;
+                    }
+                }
+                // Fallback: retain the original placement rather than delaying the match if terrain is unusually dense.
+                return mortars[0];
+            },
+            updateMortarIntro(dt) {
+                const intro = STATE.mortarIntro;
+                if (!intro) { STATE.status = 'playing'; return; }
+                intro.timer += dt;
+                const t = U.clamp(intro.timer / intro.duration, 0, 1);
+                const eased = t * t * (3 - 2 * t);
+                CAMERA.position.lerpVectors(intro.fromPos, intro.toPos, eased);
+                const look = intro.fromTarget.clone().lerp(intro.toTarget, eased);
+                CAMERA.lookAt(look);
+                if (t >= 1) {
+                    STATE.camAngle = intro.restoreAngle;
+                    STATE.mortarIntro = null;
+                    this.updateCam(1);
+                    STATE.status = 'playing';
+                    if (UI.els.prepBanner) UI.els.prepBanner.style.display = 'flex';
+                    if (UI.els.prepTimer) UI.els.prepTimer.textContent = String(Math.ceil(STATE.pData.prepTimer));
+                }
+            },
+            spawnMortars(count) {
+                const ringRadius = CONFIG.map.radius * 0.5;
+                for (let i = 0; i < count; i++) {
+                    let tx = 0, tz = 0, ok = false, attempts = 0;
+                    while (!ok && attempts++ < 180) {
+                        const angle = Math.random() * U.PI2;
+                        tx = Math.cos(angle) * ringRadius; tz = Math.sin(angle) * ringRadius;
+                        const clearOfTrees = STATE.lists.obs.every(o => {
+                            if (!o.isTree) return Math.hypot(tx - o.x, tz - o.z) > (o.radius || 2) + 11;
+                            return Math.hypot(tx - o.x, tz - o.z) > Math.max(18, (o.canopyR || 0) + 7);
+                        });
+                        const clearOfMines = STATE.lists.mines.every(mn => Math.hypot(tx - mn.mesh.position.x, tz - mn.mesh.position.z) > 19);
+                        const clearOfUnits = STATE.lists.enemies.every(en => Math.hypot(tx - en.position.x, tz - en.position.z) > 18);
+                        ok = clearOfTrees && clearOfMines && clearOfUnits && Math.hypot(tx - INIT_POS.x, tz - INIT_POS.z) > 25;
+                    }
+                    const mortar = ENGINE.createMortar();
+                    mortar.position.set(tx, 0, tz);
+                    mortar.rotation.y = Math.atan2(-tx, -tz); // always faces the base
+                    Object.assign(mortar.userData, {
+                        type: 'mortar', life: 6, maxLife: 6, speed: 0, fireTimer: 0,
+                        state: 'idle', isDead: false, isWreck: false, mortarId: i,
+                        damageSmokeTimer: 0, wreckSmokeTimer: 0, lastPos: mortar.position.clone()
+                    });
+                    SCENE.add(mortar); STATE.lists.enemies.push(mortar);
+                }
+            },
+            updateMortarSchedule(dt) {
+                const pd = STATE.pData;
+                const liveMortars = STATE.lists.enemies.filter(e => e.userData.type === 'mortar' && !e.userData.isDead).sort((a, b) => a.userData.mortarId - b.userData.mortarId);
+                if (!liveMortars.length || pd.prepActive) return;
+                // The 30-second cadence begins when the offensive countdown ends, not during preparation.
+                pd.mortarAttackTimer = Math.max(0, (pd.mortarAttackTimer ?? 30) - dt);
+                if (pd.mortarAttackTimer <= 10 && !pd.mortarWarned) {
+                    pd.mortarWarned = true;
+                    UI.msg('Morteiro preparando disparo!', 2600, '#ff9b62');
+                }
+                if (pd.mortarAttackTimer > 0) return;
+                const next = liveMortars.find(m => m.userData.mortarId >= (pd.mortarNextId || 0)) || liveMortars[0];
+                pd.mortarNextId = next.userData.mortarId + 1;
+                this.launchMortarShell(next);
+                pd.mortarAttackTimer = 30;
+                pd.mortarWarned = false;
+            },
+            launchMortarShell(mortar) {
+                const from = new THREE.Vector3();
+                if (mortar.userData.mortarMuzzle) mortar.userData.mortarMuzzle.getWorldPosition(from);
+                else from.copy(mortar.position).add(new THREE.Vector3(0, 2.2, 0));
+                const shell = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), new THREE.MeshStandardMaterial({ color: 0x35312b, metalness: 0.72, roughness: 0.36 }));
+                const core = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa15c }));
+                shell.add(body); shell.add(core);
+                const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.flare, color: 0xff6b2b, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+                glow.scale.set(3.2, 3.2, 1); shell.add(glow);
+                shell.position.copy(from); SCENE.add(shell);
+                const to = new THREE.Vector3(0, 0.35, 0);
+                const duration = U.clamp(Math.hypot(from.x, from.z) / 42, 1.45, 2.35);
+                STATE.lists.mortarShells.push({ mesh: shell, from, to, elapsed: 0, duration });
+                UI.msg('Disparo de morteiro!', 1200, '#ffb07a');
+            },
+            updateMortarShells(dt) {
+                for (let i = STATE.lists.mortarShells.length - 1; i >= 0; i--) {
+                    const shot = STATE.lists.mortarShells[i];
+                    shot.elapsed += dt;
+                    const t = U.clamp(shot.elapsed / shot.duration, 0, 1);
+                    const nextY = THREE.MathUtils.lerp(shot.from.y, shot.to.y, t) + Math.sin(Math.PI * t) * 24;
+                    shot.mesh.position.set(THREE.MathUtils.lerp(shot.from.x, shot.to.x, t), nextY, THREE.MathUtils.lerp(shot.from.z, shot.to.z, t));
+                    if (t >= 1) {
+                        SCENE.remove(shot.mesh); STATE.lists.mortarShells.splice(i, 1);
+                        const impact = new THREE.Vector3(0, 0.35, 0);
+                        ENGINE.triggerExp(impact, 0xff8a42, 46, 0.62, 1.12, 7.0, true, true);
+                        AUDIO.playExp(true); UI.flash(0.20); STATE.shake = Math.max(STATE.shake, 0.34);
+                        if (PLAYER.baseHp > 0) this.dmgBase(5);
+                        if (PLAYER.radarAlive) this.dmgRadar(5);
+                        if (SCENE_OBJS.tank.visible && Math.hypot(SCENE_OBJS.tank.position.x, SCENE_OBJS.tank.position.z) <= 13.5) this.takeDmg(5);
+                    }
+                }
+            },
             activateStatue(st) {
                 if (STATE.status === 'bomber') return;
                 UI.msg(`${st.info.n} ativado!`, 1800, '#38c9e0');
@@ -4315,13 +4864,13 @@
                 });
                 STATE.lists.enemies.push(e);
             },
-            spawnDrop(pos, id = null, col = null, isTest = false) {
+            spawnDrop(pos, id = null, col = null, isTest = false, tankYaw = null) {
                 const mapCol = { gold: 0xd9a92a, repair: 0x3bd974, baseRepair: 0x3894ff, shield: 0xa8b0ba, laser: 0xff4b5c };
                 const mapTxt = { gold: 'OURO', repair: 'KIT\nREPARO', baseRepair: 'REPARO\nBASE', shield: 'ESCUDO\nREFLETOR', laser: 'RAIO\nLASER' };
                 const chosen = id || 'gold';
                 const accentCol = col || mapCol[chosen];
 
-                // Elegant beveled military supply crate + glowing trim band + subtle beam
+                // Elegant beveled military supply crate without overhead light beam
                 const g = new THREE.Group();
                 const crate = new THREE.Mesh(
                     new THREE.BoxGeometry(1.55, 1.15, 1.55),
@@ -4335,15 +4884,11 @@
                 const cap = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.14, 1.66), capMat); cap.position.y = 0.56; g.add(cap);
                 const capB = cap.clone(); capB.position.y = -0.56; g.add(capB);
 
-                const beam = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.14, 0.55, 6.2, 12, 1, true),
-                    new THREE.MeshBasicMaterial({ color: accentCol, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-                );
-                beam.position.y = 3.1; g.add(beam);
-
                 const s = UI.makeSprite(mapTxt[chosen]); s.position.y = 2.1; g.add(s);
                 g.position.set(pos.x, 0.9, pos.z);
-                g.userData = { id: chosen === 'gold' ? null : chosen, g: chosen === 'gold' ? (isTest ? 1000 : 60) : 0, life: isTest ? 99999 : 18, s, trimMat, beam, o: Math.random() * U.PI, isTest, startPos: pos.clone(), col: accentCol };
+                const slideVel = new THREE.Vector3();
+                if (Number.isFinite(tankYaw)) slideVel.set(-Math.sin(tankYaw), 0, -Math.cos(tankYaw)).multiplyScalar(13);
+                g.userData = { id: chosen === 'gold' ? null : chosen, g: chosen === 'gold' ? (isTest ? 1000 : 60) : 0, life: isTest ? 99999 : 18, s, trimMat, slideVel, o: Math.random() * U.PI, isTest, startPos: pos.clone(), col: accentCol };
                 SCENE.add(g); STATE.lists.drops.push(g);
             },
             openWeaponWheel() {
@@ -4486,8 +5031,32 @@
                 wc.appendChild(center);
             },
             closeWeaponWheel() { this.resume(); },
+            findAimAssistTarget() {
+                const tank = SCENE_OBJS.tank;
+                if (!tank || !tank.visible) return null;
+                let best = null, bestScore = Infinity;
+                const maxRange = CONFIG.tank.fireRange;
+                const muzzle = tank.position.clone().add(new THREE.Vector3(0, 2.15, 0));
+                for (const enemy of STATE.lists.enemies) {
+                    if (!enemy || enemy.userData.isDead || enemy.userData.type === 'kamikaze' || enemy.userData.state.startsWith('teleport')) continue;
+                    const dx = enemy.position.x - tank.position.x, dz = enemy.position.z - tank.position.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist < 1 || dist > maxRange) continue;
+                    const targetYaw = Math.atan2(dx, dz);
+                    const angularError = Math.abs(U.normAng(targetYaw - STATE.camAngle));
+                    if (angularError > 0.15) continue; // Only assist when the player's aim is already close.
+                    const targetPoint = new THREE.Vector3(enemy.position.x, enemy.position.y + 1.5, enemy.position.z);
+                    if (COLLIDE.isLineBlocked(muzzle, targetPoint)) continue;
+                    const score = angularError * 2.2 + (dist / maxRange) * 0.08;
+                    if (score < bestScore) { bestScore = score; best = enemy; }
+                }
+                return best;
+            },
+            closeWeaponWheel() { this.resume(); },
             startFireHold() {
-                if (STATE.status !== 'playing' || !SCENE_OBJS.tank.visible || PLAYER.buffs.laser > 0) return;
+                if (STATE.status !== 'playing' || !SCENE_OBJS.tank.visible) return;
+                if (STATE.qte.active) { this.execQTE(); return; }
+                if (PLAYER.buffs.laser > 0) return;
                 if (PLAYER.itemIdx !== -1) { this.firePrimary(); return; }
                 if (PLAYER.buffs.shield > 0) return;
                 if (PLAYER.ammo <= 0 && !STATE.debug.infAmmo) {
@@ -4499,6 +5068,7 @@
                
             },
             releaseFireHold() {
+                if (STATE.status === 'playing' && STATE.qte.active) { this.execQTE(); return; }
                 if (!PLAYER.isHoldingFire) return;
                 const ct = PLAYER.chargeTime;
                 const canUseSpecial = PLAYER.specialEnergy >= CONFIG.tank.specialMax;
@@ -4555,6 +5125,7 @@
                         ENGINE.applyShieldVisual(SCENE_OBJS.tank, true);
                     } else if (it.id === 'laser') {
                         PLAYER.buffs.laser = 10;
+                        ENGINE.setLaserTurret(true);
                         PLAYER.itemIdx = -1;
                     }
                     AUDIO.synthPickup();
@@ -4608,11 +5179,16 @@
                 cannon.getWorldDirection(dir);
                 // The Nemesis cannon sits much higher than a normal tank barrel.
                 // Aim its shells at the player's hull center instead of firing over the tank.
+                const targetsBase = isE && target === SCENE_OBJS.base;
+                const targetsRadar = isE && target && target.position === SCENE_OBJS.radarPos;
                 if (isE && shooter && shooter.userData && shooter.userData.type === 'finalBoss' && target === SCENE_OBJS.tank) {
                     const targetPoint = target.position.clone().add(new THREE.Vector3(0, 1.55, 0));
                     dir.subVectors(targetPoint, p.position).normalize();
+                } else if (targetsBase || targetsRadar) {
+                    const targetPoint = targetsBase ? new THREE.Vector3(0, 4.1, 0) : SCENE_OBJS.radarPos.clone().add(new THREE.Vector3(0, 2.8, 0));
+                    dir.subVectors(targetPoint, p.position).normalize();
                 }
-                const gravity = (isCharged || isSpecial || (isE && shooter && shooter.userData && shooter.userData.type === 'finalBoss')) ? 0 : CONFIG.proj.gravity;
+                const gravity = (isCharged || isSpecial || (isE && shooter && shooter.userData && shooter.userData.type === 'finalBoss') || targetsBase || targetsRadar) ? 0 : CONFIG.proj.gravity;
                 const speed = isCharged ? 148 : (isSpecial ? 128 : CONFIG.proj.speed);
                 if (gravity > 0) {
                     const dist = (isE && shooter && target) ? shooter.position.distanceTo(target.position) : CONFIG.tank.fireRange;
@@ -4664,7 +5240,14 @@
                 // Clone dir for velocity so recoil NEVER reverses the projectile!
                 const vel = dir.clone().multiplyScalar(speed);
                 p.lookAt(p.position.x + vel.x, p.position.y + vel.y, p.position.z + vel.z);
-                p.userData = { vel, gravity, shotType, life: (isCharged || isSpecial) ? 6.0 : 3.0, isE, dmg, shooter, prev: p.position.clone(), trailT: 0 };
+                let targetKey = null;
+                if (isE && shooter && target) {
+                    if (target === SCENE_OBJS.tank) targetKey = 'player';
+                    else if (target === SCENE_OBJS.base) targetKey = 'base';
+                    else if (target.position === SCENE_OBJS.radarPos) targetKey = 'radar';
+                    if (targetKey) shooter.userData.activeTargetKey = targetKey;
+                }
+                p.userData = { vel, gravity, shotType, life: (isCharged || isSpecial) ? 6.0 : 3.0, isE, dmg, shooter, target, targetKey, prev: p.position.clone(), trailT: 0 };
                 SCENE.add(p);
                 STATE.lists[isE ? 'eProj' : 'proj'].push({ mesh: p });
 
@@ -4675,7 +5258,7 @@
                         const rec = isE ? 0.65 : (isCharged || isSpecial ? CONFIG.tank.recoil * 1.4 : CONFIG.tank.recoil);
                         shooter.position.addScaledVector(rDir, -rec);
                         for (let iter = 0; iter < 2; iter++) {
-                            STATE.lists.obs.forEach(o => COLLIDE.resolveOBBCircle(shooter, o.x, o.z, o.radius));
+                            STATE.lists.obs.forEach(o => COLLIDE.resolveObstacle(shooter, o));
                             STATE.lists.mountains.forEach(mt => COLLIDE.resolveOBBCircle(shooter, mt.x, mt.z, mt.radius));
                         }
                     }
@@ -4683,8 +5266,19 @@
             },
             execQTE() {
                 if (STATE.status !== 'playing' || !STATE.qte.active || !STATE.qte.target) return;
-                if (!STATE.debug.infAmmo) { PLAYER.ammo--; UI.updateHUD(); }
                 const target = STATE.qte.target;
+                if (!target || target.userData.isDead || !STATE.lists.enemies.includes(target) || target.userData.type !== 'kamikaze' || Math.hypot(SCENE_OBJS.tank.position.x - target.position.x, SCENE_OBJS.tank.position.z - target.position.z) > CONFIG.tank.fireRange) {
+                    STATE.qte.active = false; STATE.qte.target = null;
+                    UI.els.lockOn.style.display = 'none'; UI.els.qteBtn.style.display = 'none';
+                    return;
+                }
+                if (!STATE.debug.infAmmo && PLAYER.ammo <= 0) {
+                    UI.msg('Sem munição para executar o QTE!', 1600, '#ff8080');
+                    STATE.qte.active = false; STATE.qte.target = null;
+                    UI.els.lockOn.style.display = 'none'; UI.els.qteBtn.style.display = 'none';
+                    return;
+                }
+                if (!STATE.debug.infAmmo) { PLAYER.ammo--; UI.updateHUD(); }
                 STATE.status = 'cinematic';
                 STATE.qte.active = false;
                 UI.els.lockOn.style.display = 'none';
@@ -4725,7 +5319,7 @@
             respawn() {
                 if (STATE.status === 'bomber' || !['playing', 'cinematic'].includes(STATE.status)) return;
                 PLAYER.life = PLAYER.maxLife; PLAYER.ammo = PLAYER.maxAmmo;
-                PLAYER.buffs.shield = 0; PLAYER.buffs.laser = 0; PLAYER.itemIdx = -1;
+                PLAYER.buffs.shield = 0; PLAYER.buffs.laser = 0; ENGINE.setLaserTurret(false); PLAYER.itemIdx = -1;
                 PLAYER.invulnTimer = CONFIG.tank.invulnTime; PLAYER.speed = 0; PLAYER.fireTimer = 0;
                 PLAYER.isHoldingFire = false; PLAYER.chargeTime = 0;
                 if (SCENE_OBJS.chargeOrb) SCENE_OBJS.chargeOrb.visible = false;
@@ -4735,6 +5329,125 @@
                 SCENE_OBJS.tank.visible = true;
                 ENGINE.applyShieldVisual(SCENE_OBJS.tank, false);
                 UI.updateHUD();
+            },
+            makeEnemyWreck(e) {
+                if (!e) return;
+                e.userData.isDead = true;
+                e.userData.speed = 0;
+                if (e.userData.enemySearchLight) {
+                    e.userData.enemySearchLight.intensity = 0;
+                    e.userData.enemySearchLight.visible = false;
+                }
+                if (e.userData.enemySearchLightTarget) e.userData.enemySearchLightTarget.visible = false;
+                e.userData.state = 'destroyed';
+                e.userData.stunTimer = 0;
+                e.userData.wreckSmokeTimer = 0;
+                e.userData.isWreck = true;
+                if (e.userData.stunGrp) e.userData.stunGrp.visible = false;
+                if (e.userData.shieldBubble) e.userData.shieldBubble.visible = false;
+                if (e.userData.hb) e.userData.hb.visible = false;
+                if (e.userData.leds) e.userData.leds.forEach(l => l.visible = false);
+                e.traverse(obj => {
+                    if (!obj.isMesh || !obj.material) return;
+                    const grayMat = mat => {
+                        const m = mat.clone();
+                        if (m.color) m.color.setHex(0x303633);
+                        if (m.emissive) m.emissive.setHex(0x080b09);
+                        m.needsUpdate = true;
+                        return m;
+                    };
+                    obj.material = Array.isArray(obj.material) ? obj.material.map(grayMat) : grayMat(obj.material);
+                });
+                if (!STATE.lists.wrecks.includes(e)) STATE.lists.wrecks.push(e);
+            },
+            forceEnemyTargetPlayer(e) {
+                if (!e || e.userData.isDead || e.userData.type === 'kamikaze' || e.userData.type === 'mortar') return;
+                const changedTarget = e.userData.forcedTargetKey !== 'player' || e.userData.activeTargetKey !== 'player';
+                if (changedTarget) {
+                    e.userData.forcedTargetKey = 'player';
+                    e.userData.successfulTargetHits = 0;
+                    e.userData.successfulTargetKey = 'player';
+                    if (e.userData.state === 'laser') {
+                        e.userData.state = 'idle';
+                        e.userData.lTimer = 0;
+                        e.userData.fireTimer = 0.35;
+                    }
+                }
+                e.userData.activeTargetKey = 'player';
+            },
+            requestEnemyReposition(e, targetKey) {
+                if (!e || e.userData.isDead || e.userData.type === 'mortar' || !['base', 'radar'].includes(targetKey)) return;
+                e.userData.repositionTargetKey = targetKey;
+                e.userData.navWaypoint = null;
+                e.userData.navTimer = 0;
+                e.userData.fireTimer = Math.max(e.userData.fireTimer || 0, 0.55);
+            },
+            registerEnemyTargetHit(e, projectileTargetKey, hitKind) {
+                if (!e || e.userData.isDead || !projectileTargetKey || projectileTargetKey !== hitKind) return;
+                if (e.userData.repositionTargetKey === projectileTargetKey) e.userData.repositionTargetKey = null;
+                if (e.userData.activeTargetKey !== projectileTargetKey) return;
+                if (e.userData.successfulTargetKey !== projectileTargetKey) {
+                    e.userData.successfulTargetKey = projectileTargetKey;
+                    e.userData.successfulTargetHits = 0;
+                }
+                e.userData.successfulTargetHits = (e.userData.successfulTargetHits || 0) + 1;
+                if (e.userData.successfulTargetHits < 2) return;
+                e.userData.successfulTargetHits = 0;
+                if (Math.random() >= 0.30) return;
+                const candidates = [
+                    { key: 'player', hp: PLAYER.life, max: PLAYER.maxLife, active: SCENE_OBJS.tank.visible && PLAYER.life > 0 },
+                    { key: 'base', hp: PLAYER.baseHp, max: PLAYER.maxBaseHp, active: PLAYER.baseHp > 0 },
+                    { key: 'radar', hp: PLAYER.radarHp, max: PLAYER.maxRadarHp, active: PLAYER.radarAlive && PLAYER.radarHp > 0 }
+                ].filter(t => t.active && t.key !== projectileTargetKey && t.max > 0)
+                    .sort((a, b) => (a.hp / a.max) - (b.hp / b.max));
+                if (!candidates.length) return;
+                e.userData.forcedTargetKey = candidates[0].key;
+                e.userData.activeTargetKey = candidates[0].key;
+                e.userData.successfulTargetKey = candidates[0].key;
+            },
+            emitDamageSmoke(position, scale = 1.05) {
+                ENGINE.trimFxList(STATE.lists.smoke, STATE.isTouch ? 72 : 110, false, true);
+                const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.58, depthWrite: false }));
+                sm.position.copy(position);
+                sm.scale.set(scale, scale, 1);
+                sm.userData = {
+                    life: 1.0 + Math.random() * 0.45, maxLife: 1.45,
+                    vy: 1.15 + Math.random() * 0.5,
+                    vx: (Math.random() - 0.5) * 0.65,
+                    vz: (Math.random() - 0.5) * 0.65,
+                    grow: 2.4
+                };
+                SCENE.add(sm); STATE.lists.smoke.push(sm);
+            },
+            emitWreckSmoke(tank, scale = 1.12) {
+                if (!tank || !tank.userData.isWreck) return;
+                ENGINE.trimFxList(STATE.lists.smoke, STATE.isTouch ? 72 : 110, false, true);
+                const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.58, depthWrite: false }));
+                const exhaustOffset = new THREE.Vector3(
+                    (Math.random() - 0.5) * 1.7,
+                    1.65 + Math.random() * 0.7,
+                    -2.35 + (Math.random() - 0.5) * 0.9
+                ).applyQuaternion(tank.quaternion);
+                sm.position.copy(tank.position).add(exhaustOffset);
+                sm.scale.set(scale, scale, 1);
+                sm.userData = {
+                    life: 1.05 + Math.random() * 0.45, maxLife: 1.5,
+                    vy: 1.1 + Math.random() * 0.55,
+                    vx: (Math.random() - 0.5) * 0.6,
+                    vz: (Math.random() - 0.5) * 0.6,
+                    grow: 2.45
+                };
+                SCENE.add(sm); STATE.lists.smoke.push(sm);
+            },
+            updateWreckSmoke(dt) {
+                for (const wreck of STATE.lists.wrecks) {
+                    wreck.userData.wreckSmokeTimer = (wreck.userData.wreckSmokeTimer || 0) - dt;
+                    if (wreck.userData.wreckSmokeTimer <= 0) {
+                        wreck.userData.wreckSmokeTimer = 0.10 + Math.random() * 0.065;
+                        const isHeavyWreck = wreck.userData.type === 'boss' || wreck.userData.type === 'finalBoss';
+                        this.emitWreckSmoke(wreck, isHeavyWreck ? 1.3 : 1.08);
+                    }
+                }
             },
             dmgRadar(amt) {
                 if (STATE.status === 'bomber' || !PLAYER.radarAlive || STATE.debug.baseInvuln) return;
@@ -4765,13 +5478,14 @@
             },
             dmgEnemy(e, amt, silent = false, customFloat = null) {
                 if (STATE.status === 'bomber' || !e || e.userData.isDead || e.userData.state.startsWith('teleport')) return;
+                if (e.userData.type === 'mortar' && STATE.pData.prepActive) return;
                 e.userData.life -= amt;
                 if (!silent) {
                     ENGINE.flashObj(e.getObjectByName('model'), false);
                     const fCol = customFloat ? (customFloat.includes('ESPECIAL') ? '#72ecff' : '#ffe066') : '#ffdf40';
                     UI.spawnFloater(e.position.clone().add(_v1.set(0, 3.6, 0)), customFloat || `-${Math.ceil(amt)}`, fCol);
                 }
-                const isBoss = e.userData.type === 'boss', isFB = e.userData.type === 'finalBoss';
+                const isBoss = e.userData.type === 'boss', isFB = e.userData.type === 'finalBoss', isMortar = e.userData.type === 'mortar';
                 if ((isBoss || isFB) && amt < 500 && e.userData.life > 0 && e.userData.stunTimer <= 0) {
                     if (Math.random() < 0.16 && e.userData.state !== 'laser') {
                         e.userData.state = 'teleporting_out'; e.userData.tTimer = 0;
@@ -4803,24 +5517,30 @@
                         if (PLAYER.radarAlive && Math.hypot(e.position.x - SCENE_OBJS.radarPos.x, e.position.z - SCENE_OBJS.radarPos.z) < 12) this.dmgRadar(10);
                     }
 
-                    SCENE.remove(e);
+                    if (isKami) SCENE.remove(e);
+                    else this.makeEnemyWreck(e);
                     { const deadIndex = STATE.lists.enemies.indexOf(e); if (deadIndex !== -1) STATE.lists.enemies.splice(deadIndex, 1); }
 
                     // Non-cumulative Special Bar: +2 per normal tank, +5 per boss/finalBoss
                     if (isBoss || isFB) PLAYER.addSpecial(5);
                     else if (!isKami) PLAYER.addSpecial(2);
 
-                    const rewardGold = isFB ? 350 : (isBoss ? 120 : (isKami ? 35 : 40));
+                    const rewardGold = isFB ? 350 : (isBoss ? 120 : (isKami ? 35 : (isMortar ? 65 : 40)));
                     PLAYER.addGold(rewardGold);
                     STATE.stats.lvl.gold += rewardGold;
                     PLAYER.addScore(isBoss || isFB ? 80 : 30);
 
                     if (STATE.phase !== 'test') {
                         STATE.stats.lvl.kills++; STATE.stats.gen.kills++; STATE.pData.defeated++;
-                        if (!isKami && !isBoss && !isFB && Math.random() < 0.58) {
+                        if (!isMortar) STATE.pData.enemyDefeated = (STATE.pData.enemyDefeated || 0) + 1;
+                        if (isMortar && Math.random() < 0.38) {
+                            const r = Math.random();
+                            const id = r < 0.68 ? 'gold' : (r < 0.84 ? 'repair' : 'baseRepair');
+                            this.spawnDrop(e.position, id, null, false, e.rotation.y);
+                        } else if (!isKami && !isBoss && !isFB && !isMortar && Math.random() < 0.58) {
                             const r = Math.random();
                             const id = r < 0.16 ? 'repair' : (r < 0.30 ? 'baseRepair' : (r < 0.40 ? 'shield' : (r < 0.48 ? 'laser' : 'gold')));
-                            this.spawnDrop(e.position, id);
+                            this.spawnDrop(e.position, id, null, false, e.rotation.y);
                         }
                         if (STATE.pData.defeated >= STATE.pData.total) {
                             const bonus = Math.floor(STATE.time / 10) * 10;
@@ -4850,6 +5570,7 @@
             dbgForceWin() {
                 if (STATE.phase === 'test') { UI.msg('Não aplicável na Arena de Testes.', 1800); return; }
                 STATE.pData.defeated = STATE.pData.total;
+                STATE.pData.enemyDefeated = STATE.pData.enemyTotal || Math.max(0, STATE.pData.total - (STATE.pData.mortarCount || 0));
                 UI.toggleDebug();
                 if (STATE.phase === CONFIG.game.totalPhases) {
                     this.triggerBomberStrike(true);
@@ -5080,8 +5801,7 @@
                             if (SCENE_OBJS.tank) SCENE_OBJS.tank.visible = false;
                             UI.updateHUD();
                         } else if (b.kind === 'enemy' && b.ref && !b.ref.userData.isDead) {
-                            b.ref.userData.isDead = true;
-                            SCENE.remove(b.ref);
+                            this.makeEnemyWreck(b.ref);
                             { const deadIndex = STATE.lists.enemies.indexOf(b.ref); if (deadIndex !== -1) STATE.lists.enemies.splice(deadIndex, 1); }
                         }
                     }
@@ -5198,9 +5918,17 @@
                         STATE.dmgVignette = Math.max(0, STATE.dmgVignette - dt * 2.2);
                         UI.els.dmgVig.style.opacity = String(STATE.dmgVignette);
                     }
+                    // Keep destroyed tanks smoking throughout the bomber sequence as well.
+                    this.updateWreckSmoke(dt);
                     // Let pre-existing projectiles finish visually with zero damage or tank destruction
                     this.updateProjectilesVisual(dt);
                     this.updateBomber(dt);
+                    this.updateEffects(dt);
+                    return;
+                }
+                if (STATE.status === 'mortarIntro') {
+                    ENGINE.updateEnvironment(dt);
+                    this.updateMortarIntro(dt);
                     this.updateEffects(dt);
                     return;
                 }
@@ -5260,6 +5988,7 @@
                 this.updatePlayer(dt);
                 this.updateEnemies(dt);
                 this.updateProjectiles(dt);
+                this.updateMortarShells(dt);
                 this.updateMisc(dt);
                 this.updateEffects(dt);
                 UI.updateHUDDynamic();
@@ -5272,7 +6001,8 @@
                 if (c.phase === 'aim') {
                     const t = Math.min(1, c.timer / 0.28);
                     STATE.camAngle = c.oAng + c.diff * t;
-                    SCENE_OBJS.turret.lookAt(c.target.position);
+                    const qteYaw = Math.atan2(c.target.position.x - SCENE_OBJS.tank.position.x, c.target.position.z - SCENE_OBJS.tank.position.z);
+                    SCENE_OBJS.turret.rotation.y = qteYaw - SCENE_OBJS.tank.rotation.y;
                     if (t >= 1) {
                         c.phase = 'fire'; c.timer = 0;
                         const p = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe466 }));
@@ -5344,6 +6074,7 @@
                 if (PLAYER.buffs.laser > 0) {
                     PLAYER.buffs.laser = Math.max(0, PLAYER.buffs.laser - dt);
                 }
+                ENGINE.setLaserTurret(PLAYER.buffs.laser > 0);
 
                 // Special EMP charge only — the intermediate 3-damage charged shot was removed.
                 if (PLAYER.isHoldingFire && PLAYER.itemIdx === -1 && PLAYER.buffs.laser <= 0 && PLAYER.buffs.shield <= 0 && tk.visible) {
@@ -5395,7 +6126,12 @@
                     tk.position.z = (tk.position.z / dC) * maxR;
                     PLAYER.speed *= 0.25;
                 }
-                SCENE_OBJS.turret.rotation.y = STATE.camAngle - tk.rotation.y;
+                let turretAimAngle = STATE.camAngle;
+                if (PLAYER.isHoldingFire && PLAYER.itemIdx === -1 && PLAYER.buffs.laser <= 0 && PLAYER.buffs.shield <= 0) {
+                    const assistedTarget = GAME.findAimAssistTarget();
+                    if (assistedTarget) turretAimAngle = Math.atan2(assistedTarget.position.x - tk.position.x, assistedTarget.position.z - tk.position.z);
+                }
+                SCENE_OBJS.turret.rotation.y = turretAimAngle - tk.rotation.y;
 
                 // Separate player cleanly from solid enemy tanks
                 STATE.lists.enemies.forEach(e => {
@@ -5411,10 +6147,22 @@
                     }
                 });
 
+                // Destroyed tanks remain solid: resolve the player's hull against every static wreck.
+                STATE.lists.wrecks.forEach(wreck => {
+                    const wc = COLLIDE.getTankCol(wreck);
+                    const hit = COLLIDE.resolveOBBCircle(tk, wreck.position.x, wreck.position.z, wc.r);
+                    if (hit) {
+                        const fDot = Math.sin(tk.rotation.y) * hit.nx + Math.cos(tk.rotation.y) * hit.nz;
+                        if ((PLAYER.speed > 0 && fDot > 0) || (PLAYER.speed < 0 && fDot < 0)) {
+                            PLAYER.speed *= Math.max(0, 1 - Math.abs(fDot) * 0.92);
+                        }
+                    }
+                });
+
                 // 2-pass exact sliding OBB-vs-Circle collisions against EVERY tree trunk, mountain, base pedestal & radar
                 for (let iter = 0; iter < 2; iter++) {
                     STATE.lists.obs.forEach(o => {
-                        const hit = COLLIDE.resolveOBBCircle(tk, o.x, o.z, o.radius);
+                        const hit = COLLIDE.resolveObstacle(tk, o);
                         if (hit && iter === 0) {
                             const fDot = Math.sin(tk.rotation.y) * hit.nx + Math.cos(tk.rotation.y) * hit.nz;
                             if ((PLAYER.speed > 0 && fDot > 0) || (PLAYER.speed < 0 && fDot < 0)) {
@@ -5464,6 +6212,7 @@
                         hDist = hits[0].distance;
                         const hitEnemy = STATE.lists.enemies.find(e => e.userData.hitMesh === hits[0].object);
                         if (hitEnemy) {
+                            this.forceEnemyTargetPlayer(hitEnemy);
                             if ((hitEnemy.userData.laserTick = (hitEnemy.userData.laserTick || 0) + dt) >= 0.22) {
                                 hitEnemy.userData.laserTick = 0;
                                 if (hitEnemy.userData.sTimer > 0) {
@@ -5532,9 +6281,11 @@
             },
             updateEnemies(dt) {
                 const tk = SCENE_OBJS.tank;
+                this.updateMortarSchedule(dt);
                 if (STATE.phase !== 'test' && !STATE.pData.prepActive) {
                     if (STATE.pData.spawnTimer > 0) STATE.pData.spawnTimer -= dt;
-                    else if (STATE.lists.enemies.length < STATE.pData.max && STATE.pData.spawned < STATE.pData.total) {
+                    const activeWaveTanks = STATE.lists.enemies.filter(enemy => !enemy.userData.isDead && enemy.userData.type !== 'mortar').length;
+                    if (STATE.pData.spawnTimer <= 0 && activeWaveTanks < STATE.pData.max && STATE.pData.spawned < STATE.pData.queue.length) {
                         this.spawnEnemy();
                         STATE.pData.spawnTimer = CONFIG.enemy.respawnDelay;
                     }
@@ -5549,9 +6300,10 @@
                     const isKami = e.userData.type === 'kamikaze';
                     const isBoss = e.userData.type === 'boss';
                     const isFB = e.userData.type === 'finalBoss';
+                    const isMortar = e.userData.type === 'mortar';
 
                     // Chefes também soltam fumaça mais densa quando chegam a 25% de vida.
-                    if ((isBoss || isFB) && e.userData.life > 0 && e.userData.life / e.userData.maxLife <= 0.25) {
+                    if ((isBoss || isFB || isMortar) && e.userData.life > 0 && e.userData.life / e.userData.maxLife <= 0.25) {
                         e.userData.damageSmokeTimer = (e.userData.damageSmokeTimer || 0) - dt;
                         if (e.userData.damageSmokeTimer <= 0) {
                             e.userData.damageSmokeTimer = 0.09 + Math.random() * 0.07;
@@ -5559,12 +6311,15 @@
                             const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.58, depthWrite: false }));
                             const off = new THREE.Vector3((Math.random() - 0.5) * 1.7, 1.7 + Math.random() * 0.7, -2.4 + (Math.random() - 0.5) * 0.9).applyQuaternion(e.quaternion);
                             sm.position.copy(e.position).add(off);
-                            const sc = isFB ? 1.35 : 1.05;
+                            const sc = isFB ? 1.35 : (isMortar ? 0.95 : 1.05);
                             sm.scale.set(sc, sc, 1);
                             sm.userData = { life: 1.0 + Math.random() * 0.45, maxLife: 1.45, vy: 1.15 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 0.55, vz: (Math.random() - 0.5) * 0.55, grow: 2.4 };
                             SCENE.add(sm); STATE.lists.smoke.push(sm);
                         }
                     }
+
+                    // Mortars are fixed artillery units. Their fire cycle is controlled independently below.
+                    if (isMortar) { e.userData.speed = 0; return; }
 
                     // Boss HP bar orientation & dynamic color
                     if ((isBoss || isFB) && e.userData.hb) {
@@ -5588,7 +6343,8 @@
                                 const a = Math.random() * U.PI2, r = 28 + Math.random() * (CONFIG.map.radius - 46);
                                 nx = Math.cos(a) * r; nz = Math.sin(a) * r;
                                 ok = !STATE.lists.obs.some(o => Math.hypot(nx - o.x, nz - o.z) < 10)
-                                    && !STATE.lists.mountains.some(m => Math.hypot(nx - m.x, nz - m.z) < m.radius + 9);
+                                    && !STATE.lists.mountains.some(m => Math.hypot(nx - m.x, nz - m.z) < m.radius + 9)
+                                    && !STATE.lists.wrecks.some(w => Math.hypot(nx - w.position.x, nz - w.position.z) < COLLIDE.getTankCol(w).r + 9);
                             }
                             e.position.set(nx, 0, nz);
                             e.userData.state = 'teleporting_in'; e.userData.tTimer = 0;
@@ -5687,6 +6443,7 @@
                             if (!isWarn) {
                                 if (hits[0].object === tk.userData.hitMesh && tk.visible && !e.userData.lHitP) {
                                     e.userData.lHitP = true;
+                                    this.registerEnemyTargetHit(e, e.userData.activeTargetKey, 'player');
                                     if (PLAYER.isShielded() && !isFB) {
                                         PLAYER.buffs.shield = 0; ENGINE.applyShieldVisual(tk, false);
                                         UI.msg('Seu escudo quebrou com o laser!', 1500);
@@ -5695,9 +6452,11 @@
                                     }
                                 } else if (hits[0].object === SCENE_OBJS.base.userData.dColl && !e.userData.lHitB) {
                                     e.userData.lHitB = true;
+                                    this.registerEnemyTargetHit(e, e.userData.activeTargetKey, 'base');
                                     this.dmgBase(isFB ? 10 : 5);
                                 } else if (hits[0].object === SCENE_OBJS.base.userData.rColl && !e.userData.lHitR) {
                                     e.userData.lHitR = true;
+                                    this.registerEnemyTargetHit(e, e.userData.activeTargetKey, 'radar');
                                     this.dmgRadar(isFB ? 10 : 5);
                                 }
                             }
@@ -5720,20 +6479,33 @@
                             if (!COLLIDE.isLineBlocked(rOrig, rDst)) radarInSight = true;
                         }
                     }
-                    const tPos = radarInSight ? SCENE_OBJS.radarPos : ((isFB || PLAYER.baseHp <= 0 || dT < dB) ? tk.position : SCENE_OBJS.base.position);
-                    const toTarget = _v1.set(tPos.x - e.position.x, 0, tPos.z - e.position.z);
-                    const dist = toTarget.length();
-                    const desiredDir = toTarget.clone().normalize();
-
-                    STATE.lists.obs.forEach(o => {
-                        const dx = e.position.x - o.x, dz = e.position.z - o.z;
-                        const d = Math.hypot(dx, dz), avoidR = o.radius + 7.5;
-                        if (d > 0.01 && d < avoidR) {
-                            const w = (avoidR - d) / avoidR;
-                            desiredDir.x += (dx / d) * w * 2.2;
-                            desiredDir.z += (dz / d) * w * 2.2;
-                        }
-                    });
+                    const defaultTargetKey = radarInSight ? 'radar' : ((isFB || PLAYER.baseHp <= 0 || dT < dB) ? 'player' : 'base');
+                    const isValidTarget = key => key === 'player'
+                        ? (tk.visible && PLAYER.life > 0)
+                        : key === 'base' ? PLAYER.baseHp > 0
+                        : key === 'radar' ? (PLAYER.radarAlive && PLAYER.radarHp > 0) : false;
+                    if (e.userData.forcedTargetKey && !isValidTarget(e.userData.forcedTargetKey)) e.userData.forcedTargetKey = null;
+                    const targetKey = e.userData.forcedTargetKey || defaultTargetKey;
+                    const tPos = targetKey === 'radar' ? SCENE_OBJS.radarPos : (targetKey === 'player' ? tk.position : SCENE_OBJS.base.position);
+                    e.userData.activeTargetKey = targetKey;
+                    const dist = Math.hypot(tPos.x - e.position.x, tPos.z - e.position.z);
+                    const targetAimY = targetKey === 'radar' ? 2.8 : (targetKey === 'base' ? 4.1 : 1.7);
+                    const lineBlockedToTarget = COLLIDE.isLineBlocked(
+                        _v3.set(e.position.x, 2.25, e.position.z),
+                        _v4.set(tPos.x, targetAimY, tPos.z)
+                    );
+                    if (e.userData.repositionTargetKey && e.userData.repositionTargetKey !== targetKey) e.userData.repositionTargetKey = null;
+                    if (!lineBlockedToTarget && e.userData.repositionTargetKey === targetKey) e.userData.repositionTargetKey = null;
+                    e.userData.navTimer = Math.max(0, (e.userData.navTimer || 0) - dt);
+                    if (e.userData.navTimer <= 0 || e.userData.navTargetKey !== targetKey || !e.userData.navWaypoint) {
+                        const wp = COLLIDE.navigationWaypoint(e.position, tPos, 3.0);
+                        e.userData.navWaypoint = { x: wp.x, z: wp.z };
+                        e.userData.navTargetKey = targetKey;
+                        e.userData.navTimer = 0.22;
+                    }
+                    const desiredDir = _v1.set(e.userData.navWaypoint.x - e.position.x, 0, e.userData.navWaypoint.z - e.position.z);
+                    if (desiredDir.lengthSq() < 0.04) desiredDir.set(tPos.x - e.position.x, 0, tPos.z - e.position.z);
+                    desiredDir.normalize();
                     STATE.lists.enemies.forEach(other => {
                         if (other === e || other.userData.isDead || other.userData.type === 'kamikaze') return;
                         const dx = e.position.x - other.position.x, dz = e.position.z - other.position.z;
@@ -5746,24 +6518,70 @@
                     });
                     desiredDir.normalize();
 
-                    const angDiff = U.normAng(Math.atan2(desiredDir.x, desiredDir.z) - e.rotation.y);
-                    e.rotation.y += Math.sign(angDiff) * Math.min(Math.abs(angDiff), Math.PI * dt * 2.4);
-
+                    // The hull only maneuvers when it must close distance or go around an obstruction.
+                    // At firing distance with a clear lane, the hull brakes and the turret tracks the target independently.
+                    const needsHullManeuver = dist > range * 0.85 || lineBlockedToTarget || e.userData.repositionTargetKey === targetKey;
+                    const driveStep = dt * 60;
                     const maxSpd = isFB ? CONFIG.enemy.maxSpeed * 0.55 : (isBoss ? CONFIG.enemy.maxSpeed * 0.72 : CONFIG.enemy.maxSpeed);
-                    if (dist > range * 0.85) e.userData.speed = Math.min(e.userData.speed + CONFIG.enemy.accel * dt * 60, maxSpd);
-                    else e.userData.speed *= 0.86;
-                    e.translateZ(e.userData.speed * dt * 60);
+                    if (needsHullManeuver && desiredDir.lengthSq() > 0.001) {
+                        const hullAngle = Math.atan2(desiredDir.x, desiredDir.z);
+                        const hullDiff = U.normAng(hullAngle - e.rotation.y);
+                        e.rotation.y += Math.sign(hullDiff) * Math.min(Math.abs(hullDiff), CONFIG.tank.rotSpeed * driveStep);
+                        e.userData.speed = Math.min(e.userData.speed + CONFIG.tank.accel * driveStep, maxSpd);
+                    } else {
+                        // Same coast/deceleration behavior as the player's hull when there is no drive input.
+                        e.userData.speed *= Math.pow(CONFIG.tank.friction, driveStep);
+                    }
+                    if (Math.abs(e.userData.speed) < 0.001) e.userData.speed = 0;
+                    e.position.x += Math.sin(e.rotation.y) * e.userData.speed * driveStep;
+                    e.position.z += Math.cos(e.rotation.y) * e.userData.speed * driveStep;
 
-                    // Prevent enemies from clipping straight through EVERY tree trunk, mountain, or base
-                    for (let iter = 0; iter < 2; iter++) {
-                        STATE.lists.obs.forEach(o => COLLIDE.resolveOBBCircle(e, o.x, o.z, o.radius));
-                        STATE.lists.mountains.forEach(mt => COLLIDE.resolveOBBCircle(e, mt.x, mt.z, mt.radius));
+                    const maxR = CONFIG.map.radius - COLLIDE.getTankCol(e).r;
+                    const centerDist = Math.hypot(e.position.x, e.position.z);
+                    if (centerDist > maxR) {
+                        e.position.x = (e.position.x / centerDist) * maxR;
+                        e.position.z = (e.position.z / centerDist) * maxR;
+                        e.userData.speed *= 0.25;
                     }
 
-                    // Fire logic
+                    // The turret traverses independently of the hull and can aim while the chassis is stationary or moving.
+                    const targetWorldAngle = Math.atan2(tPos.x - e.position.x, tPos.z - e.position.z);
+                    const desiredTurretYaw = U.normAng(targetWorldAngle - e.rotation.y);
+                    const turretDiff = U.normAng(desiredTurretYaw - e.userData.turret.rotation.y);
+                    e.userData.turret.rotation.y += Math.sign(turretDiff) * Math.min(Math.abs(turretDiff), CONFIG.tank.rotSpeed * driveStep);
+
+                    // Player-like sliding collision response against walls, trees, mountains, base, radar and wrecks.
+                    for (let iter = 0; iter < 2; iter++) {
+                        STATE.lists.obs.forEach(o => {
+                            const hit = COLLIDE.resolveObstacle(e, o);
+                            if (hit && iter === 0) {
+                                const fDot = Math.sin(e.rotation.y) * hit.nx + Math.cos(e.rotation.y) * hit.nz;
+                                if (e.userData.speed > 0 && fDot > 0) e.userData.speed *= Math.max(0, 1 - Math.abs(fDot) * 0.92);
+                            }
+                        });
+                        STATE.lists.mountains.forEach(mt => {
+                            const hit = COLLIDE.resolveOBBCircle(e, mt.x, mt.z, mt.radius);
+                            if (hit && iter === 0) {
+                                const fDot = Math.sin(e.rotation.y) * hit.nx + Math.cos(e.rotation.y) * hit.nz;
+                                if (e.userData.speed > 0 && fDot > 0) e.userData.speed *= Math.max(0, 1 - Math.abs(fDot) * 0.92);
+                            }
+                        });
+                        STATE.lists.wrecks.forEach(wreck => {
+                            if (wreck === e) return;
+                            const wc = COLLIDE.getTankCol(wreck);
+                            const hit = COLLIDE.resolveOBBCircle(e, wreck.position.x, wreck.position.z, wc.r);
+                            if (hit && iter === 0) {
+                                const fDot = Math.sin(e.rotation.y) * hit.nx + Math.cos(e.rotation.y) * hit.nz;
+                                if (e.userData.speed > 0 && fDot > 0) e.userData.speed *= Math.max(0, 1 - Math.abs(fDot) * 0.92);
+                            }
+                        });
+                    }
+
+                    // Fire logic follows the turret's world-facing angle, not the hull's heading.
                     e.userData.fireTimer -= dt;
-                    const aimDiff = Math.abs(U.normAng(Math.atan2(tPos.x - e.position.x, tPos.z - e.position.z) - e.rotation.y));
-                    if (e.userData.fireTimer <= 0 && aimDiff < 0.25 && dist < range * 1.2 && e.userData.sTimer <= 0) {
+                    const actualAimAngle = e.rotation.y + e.userData.turret.rotation.y;
+                    const aimDiff = Math.abs(U.normAng(targetWorldAngle - actualAimAngle));
+                    if (e.userData.fireTimer <= 0 && aimDiff < 0.25 && dist < range * 1.2 && e.userData.sTimer <= 0 && !lineBlockedToTarget) {
                         if ((isBoss || isFB) && Math.random() < CONFIG.boss.laserChance) {
                             e.userData.state = 'laser';
                             e.userData.lTimer = CONFIG.boss.laserWarn + CONFIG.boss.laserActive;
@@ -5772,7 +6590,7 @@
                         } else {
                             e.userData.fireTimer = CONFIG.enemy.fireCooldown * (isFB ? 0.85 : 1);
                             const dmg = isFB ? 5 : (isBoss ? 4 : 2);
-                            const tgtRef = tPos === SCENE_OBJS.radarPos ? { position: SCENE_OBJS.radarPos } : (tPos === tk.position ? tk : SCENE_OBJS.base);
+                            const tgtRef = targetKey === 'radar' ? { position: SCENE_OBJS.radarPos } : (targetKey === 'player' ? tk : SCENE_OBJS.base);
                             AUDIO.synthShot(true);
                             this.spawnProj(e.userData.tip, e.userData.cannon, true, dmg, e, tgtRef);
                         }
@@ -5823,9 +6641,10 @@
                         }
                         for (const o of STATE.lists.obs) {
                             if (o.isTree) tryHit(COLLIDE.checkTreeHit(prev, m.position, o, projR));
+                            else if (o.isWall) tryHit(COLLIDE.segmentIntersectsWall(prev, m.position, o, projR));
                         }
                         for (const mt of STATE.lists.mountains) {
-                            tryHit(COLLIDE.segmentIntersectsCone(prev, m.position, mt.x, mt.z, mt.radius + projR, mt.height, mt.baseY));
+                            tryHit(COLLIDE.segmentIntersectsMountain(prev, m.position, mt, projR));
                         }
                         if (isE && PLAYER.baseHp > 0) tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 1.55 + projR, 9.2));
                         if (isE && PLAYER.radarAlive) tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, 1.25 + projR, 5.8));
@@ -5839,6 +6658,9 @@
                             }
                         } else if (SCENE_OBJS.tank && SCENE_OBJS.tank.visible) {
                             tryHit(COLLIDE.segmentIntersectsTankOBB(prev, m.position, SCENE_OBJS.tank, projR));
+                        }
+                        for (const wreck of STATE.lists.wrecks) {
+                            tryHit(COLLIDE.segmentIntersectsTankOBB(prev, m.position, wreck, projR));
                         }
 
                         if (bestHit || m.userData.life <= 0) {
@@ -5891,12 +6713,12 @@
                         }
                         // ALL Trees (trunk + EVERY visible foliage cone/sphere cluster!)
                         for (const o of STATE.lists.obs) {
-                            if (!o.isTree) continue;
-                            tryHit(COLLIDE.checkTreeHit(prev, m.position, o, projR), 'obs', o);
+                            if (o.isTree) tryHit(COLLIDE.checkTreeHit(prev, m.position, o, projR), 'obs', o);
+                            else if (o.isWall) tryHit(COLLIDE.segmentIntersectsWall(prev, m.position, o, projR), 'obs', o);
                         }
                         // Mountains (exact cone!)
                         for (const mt of STATE.lists.mountains) {
-                            tryHit(COLLIDE.segmentIntersectsCone(prev, m.position, mt.x, mt.z, mt.radius + projR, mt.height, mt.baseY), 'obs', mt);
+                            tryHit(COLLIDE.segmentIntersectsMountain(prev, m.position, mt, projR), 'obs', mt);
                         }
                         // Base pole & Destructible Radar (NO friendly fire from player shots)
                         if (isE && PLAYER.baseHp > 0) {
@@ -5924,16 +6746,29 @@
                         } else if (SCENE_OBJS.tank.visible && PLAYER.invulnTimer <= 0) {
                             tryHit(COLLIDE.segmentIntersectsTankOBB(prev, m.position, SCENE_OBJS.tank, projR), 'player');
                         }
+                        // A wreck absorbs projectiles but never receives damage again.
+                        for (const wreck of STATE.lists.wrecks) {
+                            tryHit(COLLIDE.segmentIntersectsTankOBB(prev, m.position, wreck, projR), 'wreck', wreck);
+                        }
 
+                        if (isE && bestHit && (hitKind === 'obs' || hitKind === 'wreck') && ['base', 'radar'].includes(m.userData.targetKey)) {
+                            this.requestEnemyReposition(m.userData.shooter, m.userData.targetKey);
+                        }
                         if (bestHit || m.userData.life <= 0) {
                             const pt = bestHit ? bestHit.point : m.position;
                             const st = m.userData.shotType || 'normal';
 
-                            if (hitKind === 'base') this.dmgBase(m.userData.dmg);
-                            else if (hitKind === 'radar') this.dmgRadar(m.userData.dmg);
+                            if (hitKind === 'base') {
+                                if (isE) this.registerEnemyTargetHit(m.userData.shooter, m.userData.targetKey, 'base');
+                                this.dmgBase(m.userData.dmg);
+                            } else if (hitKind === 'radar') {
+                                if (isE) this.registerEnemyTargetHit(m.userData.shooter, m.userData.targetKey, 'radar');
+                                this.dmgRadar(m.userData.dmg);
+                            }
                             else if (hitKind === 'statue') this.activateStatue(hitObj);
                             else if (hitKind === 'enemy') {
                                 STATE.stats.lvl.hits++; STATE.stats.gen.hits++; PLAYER.addScore(15);
+                                this.forceEnemyTargetPlayer(hitObj);
                                 if (hitObj.userData.sTimer > 0 && st === 'special') {
                                     hitObj.userData.sTimer = 0;
                                     ENGINE.applyShieldVisual(hitObj, false);
@@ -5945,23 +6780,41 @@
                                 } else {
                                     let finalDmg = m.userData.dmg;
                                     let floatLabel = null;
+                                    let randomCrit = false;
                                     if (st === 'special') {
                                         finalDmg = 3; floatLabel = 'ESPECIAL! -3';
                                     } else if (hitObj.userData.type !== 'kamikaze') {
-                                        // Guaranteed Rear Hit crit OR 10% random crit (player shots only!)
+                                        // Rear critical only when the projectile physically enters through the rear face.
                                         const ec = COLLIDE.getTankCol(hitObj);
-                                        const dx = pt.x - hitObj.position.x, dz = pt.z - hitObj.position.z;
                                         const sin = Math.sin(hitObj.rotation.y), cos = Math.cos(hitObj.rotation.y);
-                                        const lz = dx * sin + dz * cos;
-                                        if (lz < -ec.hl * 0.42) {
+                                        const toLocal = point => {
+                                            const dx = point.x - hitObj.position.x, dz = point.z - hitObj.position.z;
+                                            return { x: dx * cos - dz * sin, z: dx * sin + dz * cos };
+                                        };
+                                        const prevLocal = toLocal(m.userData.prev);
+                                        const hitLocal = toLocal(pt);
+                                        const endLocal = toLocal(m.position);
+                                        const rearFace = -ec.hl - 0.28;
+                                        const enteredFromRear = prevLocal.z < rearFace - 0.02
+                                            && endLocal.z > prevLocal.z
+                                            && Math.abs(hitLocal.z - rearFace) <= 0.12
+                                            && Math.abs(hitLocal.x) <= ec.hw + 0.31;
+                                        if (enteredFromRear) {
                                             finalDmg = 3; floatLabel = 'TRASEIRA! -3';
                                         } else if (Math.random() < CONFIG.tank.critChance) {
-                                            finalDmg = 3; floatLabel = 'CRÍTICO! -3';
+                                            finalDmg = 3; floatLabel = 'CRÍTICO! -3'; randomCrit = true;
                                         }
                                     }
                                     this.dmgEnemy(hitObj, finalDmg, false, floatLabel);
+                                    if (randomCrit && !hitObj.userData.isDead && hitObj.userData.life > 0) {
+                                        hitObj.userData.stunTimer = Math.max(hitObj.userData.stunTimer || 0, 3.0);
+                                        hitObj.userData.speed = 0;
+                                        if (hitObj.userData.state === 'laser') hitObj.userData.state = 'idle';
+                                        UI.spawnFloater(hitObj.position.clone().add(_v1.set(0, 4.0, 0)), 'PARALISADO!', '#72ecff');
+                                    }
                                 }
                             } else if (hitKind === 'player') {
+                                if (isE) this.registerEnemyTargetHit(m.userData.shooter, m.userData.targetKey, 'player');
                                 if (PLAYER.isShielded()) {
                                     if (m.userData.shooter && !m.userData.shooter.userData.isDead) {
                                         this.dmgEnemy(m.userData.shooter, m.userData.dmg);
@@ -6000,15 +6853,35 @@
             },
             updateMisc(dt) {
                 const tk = SCENE_OBJS.tank;
+                this.updateWreckSmoke(dt);
+                // Base and radar start emitting damage smoke at 20% HP or less.
+                if (PLAYER.baseHp > 0 && PLAYER.baseHp / PLAYER.maxBaseHp <= 0.20) {
+                    PLAYER.baseDamageSmokeTimer = (PLAYER.baseDamageSmokeTimer || 0) - dt;
+                    if (PLAYER.baseDamageSmokeTimer <= 0) {
+                        PLAYER.baseDamageSmokeTimer = 0.09 + Math.random() * 0.07;
+                        ENGINE.emitDamageSmoke(new THREE.Vector3((Math.random() - 0.5) * 3.2, 1.7 + Math.random() * 1.1, (Math.random() - 0.5) * 3.2), 1.08);
+                    }
+                } else PLAYER.baseDamageSmokeTimer = 0;
+                if (PLAYER.radarAlive && PLAYER.radarHp > 0 && PLAYER.radarHp / PLAYER.maxRadarHp <= 0.20) {
+                    PLAYER.radarDamageSmokeTimer = (PLAYER.radarDamageSmokeTimer || 0) - dt;
+                    if (PLAYER.radarDamageSmokeTimer <= 0) {
+                        PLAYER.radarDamageSmokeTimer = 0.09 + Math.random() * 0.07;
+                        ENGINE.emitDamageSmoke(new THREE.Vector3(SCENE_OBJS.radarPos.x + (Math.random() - 0.5) * 1.5, 2.4 + Math.random() * 1.0, SCENE_OBJS.radarPos.z + (Math.random() - 0.5) * 1.5), 1.08);
+                    }
+                } else PLAYER.radarDamageSmokeTimer = 0;
                 // Drops (elegant supply crates)
                 for (let i = STATE.lists.drops.length - 1; i >= 0; i--) {
                     const d = STATE.lists.drops[i];
                     if ((d.userData.life -= dt) <= 0) { SCENE.remove(d); STATE.lists.drops.splice(i, 1); continue; }
+                    if (d.userData.slideVel && d.userData.slideVel.lengthSq() > 0.04) {
+                        d.position.addScaledVector(d.userData.slideVel, dt);
+                        d.userData.slideVel.multiplyScalar(Math.pow(0.025, dt));
+                        if (d.userData.slideVel.lengthSq() <= 0.04) d.userData.slideVel.set(0, 0, 0);
+                    }
                     d.userData.o += dt * 2.6;
                     d.position.y = 0.9 + Math.sin(d.userData.o) * 0.18;
                     d.rotation.y += dt * 1.1;
                     d.userData.s.visible = tk.position.distanceTo(d.position) < 28;
-                    if (d.userData.life < 3 && !d.userData.isTest) d.userData.beam.material.opacity = (d.userData.life / 3) * 0.18;
 
                     if (tk.visible && Math.hypot(tk.position.x - d.position.x, tk.position.z - d.position.z) < 4.0) {
                         AUDIO.synthPickup();
