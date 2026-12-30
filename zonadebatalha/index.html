@@ -1225,6 +1225,81 @@
             #btn-swap { width: 58px; height: 58px; bottom: 22px; right: 102px; }
             .wheel-hint { margin-top: 8px; font-size: 8px; }
         }
+
+        /* Refined mobile combat controls: layered alloy rims, engraved markings and deeper glass. */
+        @media (max-width: 640px) {
+            #mobile-controls::before {
+                height: 176px;
+                background: linear-gradient(0deg, rgba(3, 7, 12, 0.82) 0%, rgba(7, 13, 20, 0.50) 52%, rgba(7, 13, 20, 0) 100%);
+            }
+            #mobile-controls::after {
+                content: '';
+                position: fixed;
+                left: 18%; right: 18%; bottom: max(5px, env(safe-area-inset-bottom));
+                height: 1px; pointer-events: none;
+                background: linear-gradient(90deg, transparent, rgba(151, 181, 199, 0.34), transparent);
+                box-shadow: 0 0 12px rgba(95, 154, 183, 0.18);
+            }
+            .m-btn {
+                border: 1px solid rgba(205, 220, 232, 0.42);
+                background: radial-gradient(circle at 32% 24%, rgba(73, 91, 107, 0.88), rgba(12, 19, 28, 0.94) 68%);
+                box-shadow: 0 10px 26px rgba(0,0,0,.62), inset 0 1px 1px rgba(255,255,255,.22), inset 0 -8px 18px rgba(0,0,0,.34);
+                text-shadow: 0 2px 4px rgba(0,0,0,.9);
+                letter-spacing: 1px;
+                overflow: hidden;
+            }
+            .m-btn::before {
+                content: ''; position: absolute; inset: 6px; border-radius: inherit;
+                border: 1px solid rgba(225, 237, 245, 0.20);
+                box-shadow: inset 0 0 10px rgba(190, 220, 235, 0.08);
+                pointer-events: none;
+            }
+            .m-btn::after {
+                content: ''; position: absolute; left: 18%; right: 18%; top: 9px; height: 1px;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent);
+                pointer-events: none;
+            }
+            #joy-area {
+                border: 1px solid rgba(179, 207, 225, .66);
+                background: radial-gradient(circle at 50% 45%, rgba(39, 59, 75, .82), rgba(8, 15, 23, .96) 72%);
+                box-shadow: 0 10px 28px rgba(0,0,0,.62), inset 0 0 0 5px rgba(4,9,14,.32), inset 0 0 22px rgba(118,172,205,.20);
+            }
+            #joy-area::after {
+                left: 50%; right: auto; top: 50%; width: 70%; height: 70%;
+                transform: translate(-50%,-50%); border: 1px dashed rgba(178, 207, 223, .24);
+                border-radius: 50%; background: none;
+            }
+            #joy-knob {
+                position: relative;
+                background: radial-gradient(circle at 32% 25%, #ffffff 0%, #c8d4df 30%, #718497 72%, #344757 100%);
+                border: 2px solid rgba(237, 245, 250, .82);
+                box-shadow: 0 5px 14px rgba(0,0,0,.64), inset 0 2px 4px rgba(255,255,255,.78), inset 0 -4px 7px rgba(12,20,29,.46);
+            }
+            #joy-knob::after {
+                content: ''; position: absolute; inset: 11px; border-radius: 50%;
+                border: 1px solid rgba(28, 43, 55, .42);
+            }
+            #btn-fire {
+                border: 2px solid rgba(255, 211, 117, .96);
+                background: radial-gradient(circle at 34% 23%, rgba(255, 211, 106, .96), rgba(174, 105, 21, .95) 54%, rgba(72, 39, 9, .98) 100%);
+                box-shadow: 0 0 0 4px rgba(255, 190, 65, .12), 0 10px 27px rgba(0,0,0,.66), inset 0 2px 7px rgba(255,255,255,.42), inset 0 -8px 14px rgba(45,24,5,.46);
+                color: #fff8e8; font-weight: 900; letter-spacing: 1.4px;
+            }
+            #btn-fire::before { inset: 5px; border: 1px solid rgba(255, 240, 199, .42); }
+            #btn-fire:active { filter: brightness(1.18); transform: scale(.94); }
+            #btn-swap {
+                border: 1px solid rgba(151, 211, 236, .78);
+                background: radial-gradient(circle at 32% 22%, rgba(111, 170, 196, .92), rgba(32, 75, 96, .96) 58%, rgba(8, 27, 39, .98));
+                box-shadow: 0 9px 23px rgba(0,0,0,.62), inset 0 1px 5px rgba(255,255,255,.24), inset 0 -7px 12px rgba(0,0,0,.38);
+                color: #e9f8ff; font-weight: 800;
+            }
+            #btn-qte {
+                border: 2px solid rgba(255, 160, 169, .98);
+                background: radial-gradient(circle at 34% 24%, #ff7b85, #b9273a 60%, #4d0c18 100%);
+                box-shadow: 0 0 0 4px rgba(255, 67, 83, .16), 0 0 26px rgba(255, 59, 78, .58), inset 0 2px 7px rgba(255,255,255,.32);
+                color: #fff; font-weight: 900;
+            }
+        }
     </style>
 </head>
 <body oncontextmenu="return false;">
@@ -1629,6 +1704,27 @@
                 if (bestT === null) return null;
                 return { t: bestT, point: new THREE.Vector3().lerpVectors(p0, p1, bestT) };
             },
+            segmentIntersectsAABB(p0, p1, minX, minY, minZ, maxX, maxY, maxZ, pad = 0) {
+                const a = { x: p0.x, y: p0.y, z: p0.z };
+                const b = { x: p1.x, y: p1.y, z: p1.z };
+                const min = { x: minX - pad, y: minY - pad, z: minZ - pad };
+                const max = { x: maxX + pad, y: maxY + pad, z: maxZ + pad };
+                let tmin = 0, tmax = 1;
+                for (const axis of ['x', 'y', 'z']) {
+                    const d = b[axis] - a[axis];
+                    if (Math.abs(d) < 1e-7) {
+                        if (a[axis] < min[axis] || a[axis] > max[axis]) return null;
+                        continue;
+                    }
+                    let t1 = (min[axis] - a[axis]) / d;
+                    let t2 = (max[axis] - a[axis]) / d;
+                    if (t1 > t2) { const swap = t1; t1 = t2; t2 = swap; }
+                    tmin = Math.max(tmin, t1);
+                    tmax = Math.min(tmax, t2);
+                    if (tmin > tmax) return null;
+                }
+                return { t: tmin, point: new THREE.Vector3().lerpVectors(p0, p1, tmin) };
+            },
             segmentIntersectsMountain(p0, p1, mountain, pad = 0) {
                 const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
                 const h = mountain.height, baseY = mountain.baseY ?? -2, baseR = mountain.radius;
@@ -1907,7 +2003,7 @@
                 const prev = this.specialEnergy;
                 this.specialEnergy = Math.min(CONFIG.tank.specialMax, this.specialEnergy + amt);
                 if (prev < CONFIG.tank.specialMax && this.specialEnergy >= CONFIG.tank.specialMax) {
-                    UI.msg('Especial pronto! Segure o disparo para liberar.', 2600, '#63f0ff');
+                    UI.msg('Especial Preparado!', 2600, '#63f0ff');
                 }
                 UI.updateHUDDynamic();
             },
@@ -2552,11 +2648,13 @@
                 const ctx = this.radarCtx;
                 if (!ctx || !SCENE_OBJS.tank) return;
                 const w = 160, c = 80, maxR = CONFIG.map.radius;
+                const radarYaw = STATE.camAngle || 0;
+                const radarSin = Math.sin(radarYaw), radarCos = Math.cos(radarYaw);
                 const toRadar = (x, z) => {
                     const dx = x - SCENE_OBJS.tank.position.x, dz = z - SCENE_OBJS.tank.position.z;
-                    // North-up tactical display: contacts stay fixed while the player icon shows hull heading.
-                    const rx = dx / maxR * 70;
-                    const ry = -dz / maxR * 70;
+                    // Rotate the map so the camera's forward direction always remains at the top.
+                    const rx = (-dx * radarCos + dz * radarSin) / maxR * 70;
+                    const ry = -(dx * radarSin + dz * radarCos) / maxR * 70;
                     return { x: c + rx, y: c + ry };
                 };
 
@@ -2642,8 +2740,8 @@
                     }
                 });
 
-                // Player heading and center reticle.
-                ctx.save(); ctx.translate(c, c); ctx.rotate(SCENE_OBJS.tank.rotation.y);
+                // Player heading is displayed relative to the camera-rotated map.
+                ctx.save(); ctx.translate(c, c); ctx.rotate(SCENE_OBJS.tank.rotation.y - radarYaw);
                 ctx.fillStyle = '#a7ffb7'; ctx.strokeStyle = '#244c32'; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(-5, 5); ctx.lineTo(0, 2); ctx.lineTo(5, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
                 ctx.restore();
@@ -2657,9 +2755,16 @@
                     const a = i * U.PI2 / 48, r1 = i % 4 === 0 ? 71 : 74, r2 = 77;
                     ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); ctx.lineTo(c + Math.cos(a) * r2, c + Math.sin(a) * r2); ctx.stroke();
                 }
-                ctx.font = '700 7px Roboto Condensed, Arial'; ctx.textAlign = 'center';
+                ctx.font = '700 7px Roboto Condensed, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillStyle = 'rgba(204, 229, 204, 0.78)';
-                ctx.fillText('N', c, 13); ctx.fillText('E', 147, c + 2); ctx.fillText('S', c, 151); ctx.fillText('W', 13, c + 2);
+                const compassLabels = [
+                    ['N', 0, 1], ['E', 1, 0], ['S', 0, -1], ['W', -1, 0]
+                ];
+                compassLabels.forEach(([label, dx, dz]) => {
+                    const x = -dx * radarCos + dz * radarSin;
+                    const y = -(dx * radarSin + dz * radarCos);
+                    ctx.fillText(label, c + x * 67, c + y * 67);
+                });
             },
             buildShop() {
                 document.getElementById('shop-grid').innerHTML = CONFIG.shop.map(i => `
@@ -2875,7 +2980,7 @@
                     if (STATE.status === 'wheel' && e.button === 2) { GAME.closeWeaponWheel(); return; }
                     if (STATE.status !== 'playing') return;
                     if (e.button === 0) {
-                        if (!document.pointerLockElement && document.body.requestPointerLock) {
+                        if (!STATE.isTouch && !document.pointerLockElement && document.body.requestPointerLock) {
                             try {
                                 const pl = document.body.requestPointerLock();
                                 if (pl && typeof pl.catch === 'function') pl.catch(() => {});
@@ -2909,7 +3014,10 @@
 
                 document.addEventListener('pointerlockchange', () => { this.lastMouseX = null; });
 
-                STATE.isTouch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && window.innerWidth <= 1280;
+                const coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+                const touchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || coarsePointer;
+                // Do not rely on viewport width: mobile browsers may request desktop-site layout.
+                STATE.isTouch = !!touchCapable;
                 this.setupPauseHold();
                 this.setupTouch();
             },
@@ -4557,7 +4665,7 @@
                 STATE.status = 'playing';
                 UI.showScreen('hud');
                 UI.updateHUD();
-                if (!STATE.isTouch && document.body.requestPointerLock) {
+                if (!STATE.isTouch && !(navigator.maxTouchPoints > 0) && !('ontouchstart' in window) && document.body.requestPointerLock) {
                     try {
                         const pl = document.body.requestPointerLock();
                         if (pl && typeof pl.catch === 'function') pl.catch(() => {});
@@ -5343,6 +5451,7 @@
                 e.userData.stunTimer = 0;
                 e.userData.wreckSmokeTimer = 0;
                 e.userData.isWreck = true;
+                UI.msg('Inimigo Eliminado!', 1700, '#ffe5a3');
                 if (e.userData.stunGrp) e.userData.stunGrp.visible = false;
                 if (e.userData.shieldBubble) e.userData.shieldBubble.visible = false;
                 if (e.userData.hb) e.userData.hb.visible = false;
@@ -5421,21 +5530,22 @@
             },
             emitWreckSmoke(tank, scale = 1.12) {
                 if (!tank || !tank.userData.isWreck) return;
-                ENGINE.trimFxList(STATE.lists.smoke, STATE.isTouch ? 72 : 110, false, true);
-                const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.58, depthWrite: false }));
+                ENGINE.trimFxList(STATE.lists.smoke, STATE.isTouch ? 100 : 190, false, true);
+                const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: SCENE_OBJS.tex.smoke, transparent: true, opacity: 0.72, depthWrite: false }));
                 const exhaustOffset = new THREE.Vector3(
-                    (Math.random() - 0.5) * 1.7,
-                    1.65 + Math.random() * 0.7,
-                    -2.35 + (Math.random() - 0.5) * 0.9
+                    (Math.random() - 0.5) * 2.35,
+                    1.55 + Math.random() * 1.0,
+                    -2.2 + (Math.random() - 0.5) * 1.5
                 ).applyQuaternion(tank.quaternion);
                 sm.position.copy(tank.position).add(exhaustOffset);
-                sm.scale.set(scale, scale, 1);
+                const particleScale = scale * (0.88 + Math.random() * 0.34);
+                sm.scale.set(particleScale, particleScale, 1);
                 sm.userData = {
-                    life: 1.05 + Math.random() * 0.45, maxLife: 1.5,
-                    vy: 1.1 + Math.random() * 0.55,
-                    vx: (Math.random() - 0.5) * 0.6,
-                    vz: (Math.random() - 0.5) * 0.6,
-                    grow: 2.45
+                    life: 1.35 + Math.random() * 0.65, maxLife: 2.0,
+                    vy: 0.95 + Math.random() * 0.75,
+                    vx: (Math.random() - 0.5) * 0.8,
+                    vz: (Math.random() - 0.5) * 0.8,
+                    grow: 2.85
                 };
                 SCENE.add(sm); STATE.lists.smoke.push(sm);
             },
@@ -5443,9 +5553,12 @@
                 for (const wreck of STATE.lists.wrecks) {
                     wreck.userData.wreckSmokeTimer = (wreck.userData.wreckSmokeTimer || 0) - dt;
                     if (wreck.userData.wreckSmokeTimer <= 0) {
-                        wreck.userData.wreckSmokeTimer = 0.10 + Math.random() * 0.065;
+                        wreck.userData.wreckSmokeTimer = 0.085 + Math.random() * 0.04;
                         const isHeavyWreck = wreck.userData.type === 'boss' || wreck.userData.type === 'finalBoss';
-                        this.emitWreckSmoke(wreck, isHeavyWreck ? 1.3 : 1.08);
+                        const emissions = isHeavyWreck ? 4 : 3;
+                        for (let n = 0; n < emissions; n++) {
+                            this.emitWreckSmoke(wreck, isHeavyWreck ? 1.85 : 1.55);
+                        }
                     }
                 }
             },
@@ -5478,7 +5591,10 @@
             },
             dmgEnemy(e, amt, silent = false, customFloat = null) {
                 if (STATE.status === 'bomber' || !e || e.userData.isDead || e.userData.state.startsWith('teleport')) return;
-                if (e.userData.type === 'mortar' && STATE.pData.prepActive) return;
+                if (e.userData.type === 'mortar' && STATE.pData.prepActive) {
+                    UI.msg('Espere a Ofensiva Começar', 1700, '#ffb36f');
+                    return;
+                }
                 e.userData.life -= amt;
                 if (!silent) {
                     ENGINE.flashObj(e.getObjectByName('model'), false);
@@ -5517,8 +5633,10 @@
                         if (PLAYER.radarAlive && Math.hypot(e.position.x - SCENE_OBJS.radarPos.x, e.position.z - SCENE_OBJS.radarPos.z) < 12) this.dmgRadar(10);
                     }
 
-                    if (isKami) SCENE.remove(e);
-                    else this.makeEnemyWreck(e);
+                    if (isKami) {
+                        SCENE.remove(e);
+                        UI.msg('Inimigo Eliminado!', 1700, '#ffe5a3');
+                    } else this.makeEnemyWreck(e);
                     { const deadIndex = STATE.lists.enemies.indexOf(e); if (deadIndex !== -1) STATE.lists.enemies.splice(deadIndex, 1); }
 
                     // Non-cumulative Special Bar: +2 per normal tank, +5 per boss/finalBoss
@@ -6205,6 +6323,13 @@
                     let hDist = 120;
                     const worldHit = COLLIDE.raycastWorld(_v1, laserEnd, 0.12);
                     if (worldHit) hDist = worldHit.t * 120;
+                    const flagHits = [];
+                    if (SCENE_OBJS.flagMesh && SCENE_OBJS.flagMesh.visible) {
+                        flagHits.push(COLLIDE.segmentIntersectsCylinder(_v1, laserEnd, 0, 0, 0.30 + 0.12, 9.45));
+                        flagHits.push(COLLIDE.segmentIntersectsAABB(_v1, laserEnd, 0.10, 6.68, -0.22, 3.94, 8.94, 0.22, 0.12));
+                    }
+                    flagHits.push(COLLIDE.segmentIntersectsCylinder(_v1, laserEnd, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, (PLAYER.radarAlive ? 1.62 : 1.05) + 0.12, PLAYER.radarAlive ? 7.05 : 1.55));
+                    flagHits.forEach(hit => { if (hit) hDist = Math.min(hDist, hit.t * 120); });
 
                     const eTgs = STATE.lists.enemies.filter(e => !e.userData.isDead && e.userData.type !== 'kamikaze' && !e.userData.state.startsWith('teleport') && e.userData.hitMesh).map(e => e.userData.hitMesh);
                     const hits = new THREE.Raycaster(_v1, _v2, 0, hDist).intersectObjects(eTgs, false);
@@ -6646,8 +6771,20 @@
                         for (const mt of STATE.lists.mountains) {
                             tryHit(COLLIDE.segmentIntersectsMountain(prev, m.position, mt, projR));
                         }
-                        if (isE && PLAYER.baseHp > 0) tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 1.55 + projR, 9.2));
-                        if (isE && PLAYER.radarAlive) tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, 1.25 + projR, 5.8));
+                        if (isE && PLAYER.baseHp > 0) {
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 1.55 + projR, 9.2));
+                        } else if (!isE && SCENE_OBJS.flagMesh && SCENE_OBJS.flagMesh.visible) {
+                            // The flagpole and cloth block every player projectile without causing friendly damage.
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 0.30 + projR, 9.45));
+                            tryHit(COLLIDE.segmentIntersectsAABB(prev, m.position, 0.10, 6.68, -0.22, 3.94, 8.94, 0.22, projR));
+                        }
+                        if (isE && PLAYER.radarAlive) {
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, 1.62 + projR, 7.05));
+                        } else if (!isE) {
+                            const radarR = PLAYER.radarAlive ? 1.62 : 1.05;
+                            const radarH = PLAYER.radarAlive ? 7.05 : 1.55;
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, radarR + projR, radarH));
+                        }
                         if (!isE) {
                             for (const e of STATE.lists.enemies) {
                                 if (e.userData.isDead) continue;
@@ -6720,12 +6857,19 @@
                         for (const mt of STATE.lists.mountains) {
                             tryHit(COLLIDE.segmentIntersectsMountain(prev, m.position, mt, projR), 'obs', mt);
                         }
-                        // Base pole & Destructible Radar (NO friendly fire from player shots)
+                        // Enemy rounds damage installations; player rounds are absorbed by their physical structure.
                         if (isE && PLAYER.baseHp > 0) {
                             tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 1.55 + projR, 9.2), 'base');
+                        } else if (!isE && SCENE_OBJS.flagMesh && SCENE_OBJS.flagMesh.visible) {
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, 0, 0, 0.30 + projR, 9.45), 'structure');
+                            tryHit(COLLIDE.segmentIntersectsAABB(prev, m.position, 0.10, 6.68, -0.22, 3.94, 8.94, 0.22, projR), 'structure');
                         }
                         if (isE && PLAYER.radarAlive) {
-                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, 1.25 + projR, 5.8), 'radar');
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, 1.62 + projR, 7.05), 'radar');
+                        } else if (!isE) {
+                            const radarR = PLAYER.radarAlive ? 1.62 : 1.05;
+                            const radarH = PLAYER.radarAlive ? 7.05 : 1.55;
+                            tryHit(COLLIDE.segmentIntersectsCylinder(prev, m.position, SCENE_OBJS.radarPos.x, SCENE_OBJS.radarPos.z, radarR + projR, radarH), 'structure');
                         }
                         // Statues in Test Arena
                         if (!isE && STATE.phase === 'test') {
